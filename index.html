@@ -1,0 +1,3837 @@
+<!DOCTYPE html>
+<html lang="en"><head><base href="https://2046892344-atari-embeds.googleusercontent.com/embeds/b7d7fb95bf528d1f5c39aace1dd829b8/inner-frame-minified.html?jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.en.smUXTMp7CeY.O%2Fd%3D1%2Frs%3DAHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A%2Fm%3D__features__" target="_blank">
+      <script>
+        (function() {
+          if (window.__atariInitRender) {
+            window.__atariInitRender(false);
+            return;
+          }
+          var isLiquid = false;
+          var guardsInstalled = false;
+          var LOCAL_DOWNLOAD_URL_RE = /^(?:blob|data):/i;
+          var PROTOCOL_RELATIVE_RE = /^[\/\\]{2}/;
+          var FORBIDDEN_TAG_RE = /^(?:iframe|frame|object|embed)$/i;
+          var XLINK_NS = 'http://www.w3.org/1999/xlink';
+          var origPreventDefault = Event.prototype.preventDefault;
+          var origStopPropagation = Event.prototype.stopPropagation;
+          var origStopImmediatePropagation =
+              Event.prototype.stopImmediatePropagation;
+          var origAddEventListener = EventTarget.prototype.addEventListener;
+          var origRemoveEventListener =
+              EventTarget.prototype.removeEventListener;
+          var origWindowStop = window.stop ? window.stop.bind(window) : null;
+          var origElementRemove = Element.prototype.remove;
+          var origGetAttribute = Element.prototype.getAttribute;
+          var origGetAttributeNS = Element.prototype.getAttributeNS;
+          var origHasAttribute = Element.prototype.hasAttribute;
+          var origHasAttributeNS = Element.prototype.hasAttributeNS;
+          var origSetAttribute = Element.prototype.setAttribute;
+          var origSetAttributeNS = Element.prototype.setAttributeNS;
+          var origSetAttributeNode = Element.prototype.setAttributeNode;
+          var origSetAttributeNodeNS = Element.prototype.setAttributeNodeNS;
+          var origRemoveAttribute = Element.prototype.removeAttribute;
+          var origRemoveAttributeNS = Element.prototype.removeAttributeNS;
+          var origComposedPath = Event.prototype.composedPath;
+          var origCreateElement = Document.prototype.createElement;
+          var origCreateElementNS = Document.prototype.createElementNS;
+          var validatingEvents =
+              typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+          var activeDeferredListeners = null;
+          var inProgrammaticClick = 0;
+
+          function isLinkElement(el) {
+            var tag = el && el.tagName && el.tagName.toLowerCase();
+            return tag === 'a' || tag === 'area';
+          }
+
+          function hasLinkHref(link) {
+            return origHasAttribute.call(link, 'href') ||
+                origHasAttributeNS.call(link, XLINK_NS, 'href');
+          }
+
+          // Returns the href of an HTML or SVG link, which may only have the
+          // legacy xlink:href attribute.
+          function getLinkHref(link) {
+            return origGetAttribute.call(link, 'href') ||
+                origGetAttributeNS.call(link, XLINK_NS, 'href');
+          }
+
+          function removeLinkHref(link) {
+            origRemoveAttribute.call(link, 'href');
+            origRemoveAttributeNS.call(link, XLINK_NS, 'href');
+          }
+
+          // Returns whether the link downloads a file that the app created,
+          // which doesn't send data to other sites.
+          function isLocalDownloadLink(link, href) {
+            return origHasAttribute.call(link, 'download') &&
+                LOCAL_DOWNLOAD_URL_RE.test(href);
+          }
+
+          function isRefreshValue(val) {
+            return String(val || '').trim().toLowerCase() === 'refresh';
+          }
+
+          function purgeMetaRefresh(root) {
+            if (!root || !root.querySelectorAll) return;
+            var metas = root.querySelectorAll('meta[http-equiv]');
+            for (var i = 0; i < metas.length; i++) {
+              if (isRefreshValue(
+                  origGetAttribute.call(metas[i], 'http-equiv'))) {
+                origElementRemove.call(metas[i]);
+              }
+            }
+            var frames = root.querySelectorAll('iframe, frame, object, embed');
+            for (var j = 0; j < frames.length; j++) {
+              origElementRemove.call(frames[j]);
+            }
+          }
+
+          function getParentOrHost(node) {
+            if (!node) return null;
+            if (node.parentElement) return node.parentElement;
+            var parent = node.parentNode;
+            return parent && parent.host ? parent.host : null;
+          }
+
+          function findLinkFromNode(startNode, requireHref) {
+            var el = startNode;
+            while (el && el !== document) {
+              if (isLinkElement(el) && (!requireHref || hasLinkHref(el))) {
+                return el;
+              }
+              el = getParentOrHost(el);
+            }
+            return null;
+          }
+
+          function findLinkFromEvent(e) {
+            if (origComposedPath) {
+              try {
+                var path = origComposedPath.call(e);
+                for (var i = 0; i < path.length; i++) {
+                  var node = path[i];
+                  if (isLinkElement(node) && hasLinkHref(node)) {
+                    return node;
+                  }
+                }
+              } catch (err) {}
+            }
+            return findLinkFromNode(e.target, true);
+          }
+
+          // Keeps the app from opening popups, navigating its frame, and
+          // adding meta refresh tags. document.open() keeps the window, its
+          // prototypes, and the document, so these are installed once per
+          // frame rather than on every render.
+          function installNavigationGuards() {
+            try {
+              Object.defineProperty(window, 'open', {
+                value: function() {
+                  return null;
+                },
+                writable: false,
+                configurable: false
+              });
+            } catch (err) {
+              window.open = function() {
+                return null;
+              };
+            }
+            if (window.navigation && window.navigation.addEventListener) {
+              origAddEventListener.call(
+                  window.navigation, 'navigate', function(e) {
+                    if (!e.cancelable || e.destination.sameDocument) return;
+                    if (e.downloadRequest !== null &&
+                        LOCAL_DOWNLOAD_URL_RE.test(e.destination.url)) {
+                      return;
+                    }
+                    origPreventDefault.call(e);
+                  }, true);
+            }
+            var iframeWinDesc = typeof HTMLIFrameElement !== 'undefined' &&
+                Object.getOwnPropertyDescriptor(
+                    HTMLIFrameElement.prototype, 'contentWindow');
+            if (iframeWinDesc && iframeWinDesc.get) {
+              Object.defineProperty(
+                  HTMLIFrameElement.prototype, 'contentWindow', {
+                    get: function() {
+                      return null;
+                    },
+                    configurable: false,
+                    enumerable: true
+                  });
+            }
+            var iframeDocDesc = typeof HTMLIFrameElement !== 'undefined' &&
+                Object.getOwnPropertyDescriptor(
+                    HTMLIFrameElement.prototype, 'contentDocument');
+            if (iframeDocDesc && iframeDocDesc.get) {
+              Object.defineProperty(
+                  HTMLIFrameElement.prototype, 'contentDocument', {
+                    get: function() {
+                      return null;
+                    },
+                    configurable: false,
+                    enumerable: true
+                  });
+            }
+            Document.prototype.createElement = function(tagName, options) {
+              if (FORBIDDEN_TAG_RE.test(String(tagName || ''))) {
+                return origCreateElement.call(this, 'div', options);
+              }
+              return origCreateElement.apply(this, arguments);
+            };
+            if (origCreateElementNS) {
+              Document.prototype.createElementNS = function(ns, qName, opts) {
+                var local = String(qName || '').split(':').pop();
+                if (FORBIDDEN_TAG_RE.test(local)) {
+                  return origCreateElement.call(this, 'div');
+                }
+                return origCreateElementNS.apply(this, arguments);
+              };
+            }
+            var origClick = HTMLElement.prototype.click;
+            HTMLElement.prototype.click = function() {
+              var link = findLinkFromNode(this, true);
+              if (link) {
+                var clickHref = (getLinkHref(link) || '').trim();
+                if (!clickHref.startsWith('#') &&
+                    !isLocalDownloadLink(link, clickHref)) {
+                  return;
+                }
+              }
+              inProgrammaticClick++;
+              try {
+                return origClick.apply(this, arguments);
+              } finally {
+                inProgrammaticClick--;
+              }
+            };
+            function isMetaRefreshAttr(el, name, value) {
+              return el && el.tagName &&
+                  el.tagName.toLowerCase() === 'meta' &&
+                  String(name || '').trim().toLowerCase() === 'http-equiv' &&
+                  isRefreshValue(value);
+            }
+            function validateIfActiveLink(el) {
+              if (!activeDeferredListeners || !isLinkElement(el) ||
+                  !hasLinkHref(el)) {
+                return;
+              }
+              var curHref = (getLinkHref(el) || '').trim();
+              if (!curHref.startsWith('#')) {
+                handleLiquidExternalLink(
+                    activeDeferredListeners.event, el, curHref,
+                    activeDeferredListeners.programmatic);
+              }
+            }
+            Element.prototype.setAttribute = function(name, value) {
+              if (isMetaRefreshAttr(this, name, value)) {
+                origElementRemove.call(this);
+                return;
+              }
+              var res = origSetAttribute.apply(this, arguments);
+              if (String(name || '').toLowerCase() === 'href') {
+                validateIfActiveLink(this);
+              }
+              return res;
+            };
+            if (origSetAttributeNS) {
+              Element.prototype.setAttributeNS = function(ns, name, value) {
+                var local = String(name || '');
+                if (local.includes(':')) local = local.split(':').pop();
+                if (isMetaRefreshAttr(this, local, value)) {
+                  origElementRemove.call(this);
+                  return;
+                }
+                var res = origSetAttributeNS.apply(this, arguments);
+                if (local.toLowerCase() === 'href') {
+                  validateIfActiveLink(this);
+                }
+                return res;
+              };
+            }
+            if (origSetAttributeNode) {
+              Element.prototype.setAttributeNode = function(attr) {
+                if (attr && isMetaRefreshAttr(this, attr.name, attr.value)) {
+                  origElementRemove.call(this);
+                  return null;
+                }
+                var res = origSetAttributeNode.apply(this, arguments);
+                if (attr && String(attr.name || '').toLowerCase() === 'href') {
+                  validateIfActiveLink(this);
+                }
+                return res;
+              };
+            }
+            if (origSetAttributeNodeNS) {
+              Element.prototype.setAttributeNodeNS = function(attr) {
+                var name = attr && (attr.localName || attr.name);
+                if (attr && isMetaRefreshAttr(this, name, attr.value)) {
+                  origElementRemove.call(this);
+                  return null;
+                }
+                var res = origSetAttributeNodeNS.apply(this, arguments);
+                if (String(name || '').toLowerCase() === 'href') {
+                  validateIfActiveLink(this);
+                }
+                return res;
+              };
+            }
+            function wrapHrefSetter(ctor) {
+              if (!ctor || !ctor.prototype) return;
+              var hrefDesc = Object.getOwnPropertyDescriptor(
+                  ctor.prototype, 'href');
+              if (hrefDesc && hrefDesc.set) {
+                Object.defineProperty(ctor.prototype, 'href', {
+                  get: hrefDesc.get,
+                  set: function(value) {
+                    hrefDesc.set.call(this, value);
+                    validateIfActiveLink(this);
+                  },
+                  configurable: true,
+                  enumerable: true
+                });
+              }
+            }
+            if (typeof HTMLAnchorElement !== 'undefined') {
+              wrapHrefSetter(HTMLAnchorElement);
+            }
+            if (typeof HTMLAreaElement !== 'undefined') {
+              wrapHrefSetter(HTMLAreaElement);
+            }
+            if (typeof HTMLMetaElement !== 'undefined') {
+              var desc = Object.getOwnPropertyDescriptor(
+                  HTMLMetaElement.prototype, 'httpEquiv');
+              if (desc && desc.set) {
+                Object.defineProperty(HTMLMetaElement.prototype, 'httpEquiv', {
+                  get: desc.get,
+                  set: function(value) {
+                    if (isRefreshValue(value)) {
+                      origElementRemove.call(this);
+                      return;
+                    }
+                    desc.set.call(this, value);
+                  },
+                  configurable: true,
+                  enumerable: true
+                });
+              }
+            }
+            Event.prototype.stopPropagation = function() {
+              if (validatingEvents && validatingEvents.has(this)) {
+                return;
+              }
+              return origStopPropagation.apply(this, arguments);
+            };
+            Event.prototype.stopImmediatePropagation = function() {
+              if (validatingEvents && validatingEvents.has(this)) {
+                return;
+              }
+              return origStopImmediatePropagation.apply(this, arguments);
+            };
+            var cancelBubbleDesc = Object.getOwnPropertyDescriptor(
+                Event.prototype, 'cancelBubble');
+            if (cancelBubbleDesc && cancelBubbleDesc.set) {
+              Object.defineProperty(Event.prototype, 'cancelBubble', {
+                get: cancelBubbleDesc.get,
+                set: function(val) {
+                  if (val && validatingEvents && validatingEvents.has(this)) {
+                    return;
+                  }
+                  cancelBubbleDesc.set.call(this, val);
+                },
+                configurable: true,
+                enumerable: true
+              });
+            }
+            function wrapAddEventListener(origFn) {
+              return function(type, listener, options) {
+                var res = origFn.apply(this, arguments);
+                if (activeDeferredListeners &&
+                    type === activeDeferredListeners.type) {
+                  origRemoveEventListener.call(
+                      window, activeDeferredListeners.type,
+                      activeDeferredListeners.fn, false);
+                  origAddEventListener.call(
+                      window, activeDeferredListeners.type,
+                      activeDeferredListeners.fn, false);
+                }
+                return res;
+              };
+            }
+            var origWinAdd = window.addEventListener || origAddEventListener;
+            EventTarget.prototype.addEventListener =
+                wrapAddEventListener(origAddEventListener);
+            if (typeof Window !== 'undefined' && Window.prototype) {
+              try {
+                Window.prototype.addEventListener =
+                    wrapAddEventListener(origWinAdd);
+              } catch (err) {}
+            }
+            try {
+              window.addEventListener = wrapAddEventListener(origWinAdd);
+            } catch (err) {}
+            function observeMutations(target) {
+              if (!target || typeof MutationObserver === 'undefined') return;
+              new MutationObserver(function(mutations) {
+                if (activeDeferredListeners) {
+                  for (var i = 0; i < mutations.length; i++) {
+                    var m = mutations[i];
+                    if (m.type === 'attributes' &&
+                        isLinkElement(m.target) &&
+                        hasLinkHref(m.target)) {
+                      var mHref = (getLinkHref(m.target) || '').trim();
+                      if (!mHref.startsWith('#')) {
+                        handleLiquidExternalLink(
+                            activeDeferredListeners.event, m.target, mHref,
+                            activeDeferredListeners.programmatic);
+                      }
+                    }
+                  }
+                }
+                purgeMetaRefresh(target);
+              }).observe(target, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['http-equiv', 'href']
+              });
+            }
+            observeMutations(document);
+            if (Element.prototype.attachShadow) {
+              var origAttachShadow = Element.prototype.attachShadow;
+              Element.prototype.attachShadow = function() {
+                var sr = origAttachShadow.apply(this, arguments);
+                observeMutations(sr);
+                return sr;
+              };
+            }
+          }
+
+          // Returns the URL of an absolute or protocol-relative href, or null.
+          function parseAbsoluteUrl(href) {
+            var candidate =
+                PROTOCOL_RELATIVE_RE.test(href) ? 'https:' + href : href;
+            try {
+              return new URL(candidate);
+            } catch (err) {
+              return null;
+            }
+          }
+
+          // Opens the link in a new tab through the Google redirector, which
+          // warns users before they leave for another site.
+          function routeThroughRedirector(link, url) {
+            var redirectUrl = url.href;
+            if (url.origin !== 'https://www.google.com' ||
+                url.pathname !== '/url' ||
+                !url.searchParams.has('q')) {
+              redirectUrl = 'https://www.google.com/url?q=' +
+                  encodeURIComponent(url.href);
+            }
+            origSetAttribute.call(link, 'href', redirectUrl);
+            origRemoveAttributeNS.call(link, XLINK_NS, 'href');
+            origSetAttribute.call(link, 'target', '_blank');
+            origSetAttribute.call(link, 'rel', 'noopener noreferrer');
+          }
+
+          // Lets Liquid App links open web pages only through the redirector,
+          // and blocks links with other protocols, such as javascript:.
+          // Context menu events rewrite or remove the link attribute so that
+          // "Open link in new tab" also goes through the redirector or is
+          // disabled.
+          function handleLiquidExternalLink(e, link, href, programmatic) {
+            if (isLocalDownloadLink(link, href)) return;
+            if (programmatic || inProgrammaticClick > 0) {
+              removeLinkHref(link);
+              origPreventDefault.call(e);
+              origStopPropagation.call(e);
+              return;
+            }
+            var url = parseAbsoluteUrl(href);
+            var protocol = url ? url.protocol : '';
+            if (protocol === 'http:' || protocol === 'https:') {
+              routeThroughRedirector(link, url);
+            } else if (protocol !== 'mailto:' && protocol !== 'tel:') {
+              if (e.type === 'contextmenu') {
+                removeLinkHref(link);
+              } else {
+                origPreventDefault.call(e);
+                origStopPropagation.call(e);
+              }
+            }
+          }
+
+          function validateLiquidLinkAfterBubble(e, anchor, programmatic) {
+            if (validatingEvents) {
+              validatingEvents.add(e);
+            }
+            var state = {
+              type: e.type,
+              fn: onBubble,
+              event: e,
+              programmatic: programmatic
+            };
+            activeDeferredListeners = state;
+            function checkTarget(ev) {
+              var targetLink = anchor || findLinkFromEvent(ev);
+              if (!targetLink || !hasLinkHref(targetLink)) return;
+              var latestHref = (getLinkHref(targetLink) || '').trim();
+              if (!latestHref.startsWith('#')) {
+                handleLiquidExternalLink(
+                    ev, targetLink, latestHref, programmatic);
+              }
+            }
+            Promise.resolve().then(function() {
+              checkTarget(e);
+              if (activeDeferredListeners === state) {
+                activeDeferredListeners = null;
+              }
+            });
+            function onBubble(ev) {
+              origRemoveEventListener.call(window, ev.type, onBubble, false);
+              checkTarget(ev);
+            }
+            origAddEventListener.call(window, e.type, onBubble, false);
+          }
+
+          function handleLinkClick(e) {
+            var programmatic = inProgrammaticClick > 0;
+            // Find the nearest ancestor link (handles nested icons, spans,
+            // svgs, and shadow DOM).
+            var anchor = findLinkFromEvent(e);
+            if (!anchor) {
+              if (isLiquid) {
+                validateLiquidLinkAfterBubble(e, null, programmatic);
+              }
+              return;
+            }
+
+            if (isLiquid) {
+              validateLiquidLinkAfterBubble(e, anchor, programmatic);
+            }
+            var href = (getLinkHref(anchor) || '').trim();
+            if (!href.startsWith('#')) {
+              if (isLiquid) {
+                handleLiquidExternalLink(e, anchor, href, programmatic);
+              }
+              return;
+            }
+            if (e.type === 'contextmenu') return;
+
+            // Prevent default <base target="_blank"> navigation to a new blank tab.
+            origPreventDefault.call(e);
+            if (!isLiquid) {
+              origStopPropagation.call(e);
+            }
+
+            // Handle empty anchor or top anchor.
+            if (href === '#' || href === '#top') {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              return;
+            }
+
+            // Resolve target element by id, falling back to legacy name attribute.
+            var targetId = href.slice(1);
+            try {
+              targetId = decodeURIComponent(targetId);
+            } catch (err) {}
+
+            var targetEl = document.getElementById(targetId);
+            if (!targetEl) {
+              try {
+                var escaped = window.CSS && CSS.escape ? CSS.escape(targetId) : targetId.replace(/["\\]/g, '\\$&');
+                targetEl = document.querySelector('[name="' + escaped + '"]');
+              } catch (err) {}
+            }
+
+            // Smoothly scroll to the target within the embed and update URL hash history.
+            if (targetEl) {
+              targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              if (window.history && window.history.pushState) {
+                window.history.pushState(null, '', href);
+              }
+            }
+          }
+
+          function initRender(nextIsLiquid) {
+            isLiquid = isLiquid || !!nextIsLiquid;
+            if (isLiquid) {
+              if (!guardsInstalled) {
+                guardsInstalled = true;
+                installNavigationGuards();
+              } else {
+                try {
+                  window.addEventListener =
+                      EventTarget.prototype.addEventListener;
+                } catch (err) {}
+              }
+              // document.open() removes the window's listeners, so this is
+              // added on every render.
+              origAddEventListener.call(window, 'beforeunload', function(e) {
+                origPreventDefault.call(e);
+                if (origWindowStop) {
+                  origWindowStop();
+                }
+              }, true);
+              purgeMetaRefresh(document);
+            }
+            // Listen during capturing phase to preempt <base target="_blank">.
+            origAddEventListener.call(
+                document, 'click', handleLinkClick, true);
+            if (isLiquid) {
+              origAddEventListener.call(
+                  document, 'auxclick', handleLinkClick, true);
+              origAddEventListener.call(
+                  document, 'contextmenu', handleLinkClick, true);
+            }
+          }
+
+          try {
+            Object.defineProperty(window, '__atariInitRender', {
+              value: initRender,
+              writable: false,
+              configurable: false
+            });
+          } catch (err) {
+            window.__atariInitRender = initRender;
+          }
+          initRender(false);
+        })();
+      </script>
+    
+
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="vitals">
+  <title>Spanish Speaking Assessment — STAMP 4S Style &amp; ACTFL Evaluation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;family=Figtree:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f1f7f8;
+      --surface-container: #e3f1f3;
+      --surface-container-high: #d5e9ec;
+
+      /* Text */
+      --on-surface: #1b2b33;
+      --on-surface-variant: #46585f;
+
+      /* Rules */
+      --outline: #7b9198;
+      --outline-variant: #d5e3e5;
+
+      /* Accents */
+      --primary: #0f7c8a;
+      --on-primary: #ffffff;
+      --primary-hover: #0b636f;
+      --primary-container: #e3f1f3;
+      --on-primary-container: #0a5560;
+      --secondary: #1d5e3a;
+      --tertiary: #2e7d4f;
+      --error: #b3261e;
+      --on-error: #ffffff;
+
+      /* Semantic */
+      --positive: #2e7d4f;
+      --warning: #b86e00;
+      --focus: #0f7c8a;
+
+      /* Data series */
+      --data-1: #0f7c8a;
+      --data-2: #2e7d4f;
+      --data-3: #b86e00;
+      --data-4: #5c5fb0;
+      --data-context: #b8c7ca;
+
+      /* Fonts */
+      --font-headline: 'Figtree', sans-serif;
+      --font-body: 'Atkinson Hyperlegible', sans-serif;
+      --font-label: 'Figtree', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.625rem;
+      --rounded-lg: 0.875rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --top-bar: 6px solid var(--primary);
+      --status-bar-width: 4px;
+      --card-border: 1px solid var(--outline-variant);
+      --card-lift: 0 1px 2px rgb(27 43 51 / 0.05), 0 6px 16px rgb(27 43 51 / 0.05);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.95rem, 0.92rem + 0.15vw, 1.03125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      color: var(--on-surface);
+      background: var(--surface-container-low);
+      border-top: var(--top-bar);
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header & Stepper */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--on-primary-container);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      letter-spacing: -0.015em;
+      line-height: 1.08;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .lede {
+      font-size: 1.05em;
+      line-height: 1.55;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: var(--space-sm) 0 0 0;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Stage Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm);
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+    }
+
+    .step-item[data-state="active"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .step-item[data-state="done"] {
+      background: color-mix(in srgb, var(--tertiary) 12%, var(--background));
+      color: var(--secondary);
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      flex-shrink: 0;
+    }
+
+    .step-item[data-state="active"] .step-num {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .step-item[data-state="done"] .step-num {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    /* Cards & Vitals Status Treatments */
+    .card {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--card-lift);
+    }
+
+    .status-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-left: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+    .status-card[data-status="ok"] { border-left-color: var(--tertiary); }
+    .status-card[data-status="alert"] {
+      border-left-color: var(--error);
+      background: color-mix(in srgb, var(--error) 4%, var(--background));
+    }
+    .status-card[data-status="warn"] {
+      border-left-color: var(--warning);
+      background: color-mix(in srgb, var(--warning) 4%, var(--background));
+    }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+      margin: 0 0 var(--space-sm) 0;
+    }
+
+    .muted {
+      color: var(--on-surface-variant);
+    }
+
+    /* Reassurance Chips */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: color-mix(in srgb, var(--tertiary) 14%, var(--background));
+      color: var(--secondary);
+      white-space: nowrap;
+    }
+    .chip[data-status="info"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .chip[data-status="alert"] {
+      background: color-mix(in srgb, var(--error) 12%, var(--background));
+      color: var(--error);
+    }
+    .chip[data-status="warn"] {
+      background: color-mix(in srgb, var(--warning) 14%, var(--background));
+      color: var(--on-surface);
+    }
+    .chip[data-status="neutral"] {
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: 0.625rem 1.125rem;
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      line-height: 1.2;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+      text-decoration: none;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-container-low); }
+
+    .btn-subtle {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+    }
+    .btn-subtle:hover:not(:disabled) { background: var(--surface-container); }
+
+    .btn-danger {
+      background: var(--error);
+      color: var(--on-error);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--error) 88%, var(--on-surface));
+    }
+
+    .btn-success {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .btn-success:hover:not(:disabled) {
+      background: var(--secondary);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 0.375rem 0.75rem;
+      font-size: 0.85rem;
+    }
+
+    /* Form Controls */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--on-surface);
+    }
+
+    .select-input, .text-input, .textarea-input {
+      width: 100%;
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: 0.625rem 0.875rem;
+      color: var(--on-surface);
+      transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .select-input {
+      padding-right: 2.25rem;
+      min-height: 44px;
+    }
+
+    .select-input:focus, .text-input:focus, .textarea-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+    }
+
+    .textarea-input {
+      min-height: 140px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    /* Layout Grids */
+    .two-col-setup {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .workstation-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: flex-end;
+    }
+    .form-row > .field { flex: 1 1 220px; }
+
+    /* Mode Selector Segmented Toggle */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .mode-option {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-xs);
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      text-align: left;
+      cursor: pointer;
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .mode-option[aria-pressed="true"] {
+      background: var(--primary-container);
+      box-shadow: inset 0 0 0 2px var(--primary);
+    }
+
+    .mode-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+    }
+
+    .mode-desc {
+      font-size: 0.82rem;
+      color: var(--on-surface-variant);
+      line-height: 1.35;
+    }
+
+    /* Live Mic Level Meter */
+    .meter-box {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .meter-bars {
+      display: grid;
+      grid-template-columns: repeat(20, minmax(0, 1fr));
+      gap: 4px;
+      height: 28px;
+      align-items: end;
+    }
+
+    .meter-bar {
+      height: 100%;
+      border-radius: 3px;
+      background: var(--data-context);
+      transform-origin: bottom;
+      transform: scaleY(0.18);
+      transition: transform 60ms linear, background-color 90ms linear;
+    }
+
+    .meter-bar.active-low { background: var(--primary); }
+    .meter-bar.active-mid { background: var(--tertiary); }
+    .meter-bar.active-high { background: var(--warning); }
+
+    /* Timer & Progress */
+    .timer-display {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+
+    .timer-digits {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 1.65rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 10px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      overflow: hidden;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      border-radius: var(--rounded-full);
+      transition: width 250ms linear, background-color var(--dur-short) var(--ease-out);
+    }
+    .timer-fill[data-warn="true"] { background: var(--warning); }
+    .timer-fill[data-recording="true"] { background: var(--error); }
+
+    /* Spanish Prompt Box */
+    .prompt-card-es {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      margin: var(--space-md) 0;
+    }
+
+    .prompt-es-text {
+      font-size: 1.15rem;
+      line-height: 1.65;
+      color: var(--on-surface);
+      margin: 0;
+      font-weight: 700;
+    }
+
+    .prompt-context-box {
+      font-size: 0.94rem;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-sm) 0;
+    }
+
+    /* Accent Bar */
+    .accent-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: var(--space-xs);
+    }
+
+    .accent-key {
+      min-width: 36px;
+      min-height: 36px;
+      padding: 0 8px;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .accent-key:hover { background: var(--surface-container); }
+
+    /* Audio Playback Box */
+    .audio-verify-box {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    audio {
+      width: 100%;
+      height: 38px;
+    }
+
+    /* Rules List */
+    .rules-list {
+      margin: var(--space-sm) 0 var(--space-md) 0;
+      padding-left: 1.25rem;
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .agree-row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+
+    .agree-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    /* Key Figures */
+    .kpi-label {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 1.65rem;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .kpi-caption {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    /* Rubric Table & SVG Scale */
+    .chart-wrap {
+      min-height: 210px;
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .rubric-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    .rubric-table th {
+      text-align: left;
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      background: var(--surface-container-low);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .rubric-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: top;
+    }
+    .rubric-table tr[data-current="true"] {
+      background: color-mix(in srgb, var(--tertiary) 10%, var(--background));
+    }
+
+    .prompt-eval-card {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .eval-metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .eval-subbox {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .hidden { display: none !important; }
+
+    .inline-notice {
+      font-size: 0.88rem;
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    .demo-details {
+      margin-top: var(--space-sm);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+    }
+    .demo-details summary {
+      cursor: pointer;
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: var(--on-primary-container);
+    }
+
+    .app-footer {
+      border-top: 1px solid var(--outline-variant);
+      padding-top: var(--space-md);
+      font-size: 0.85rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .fade-in {
+      animation: fadeUp var(--dur-short) var(--ease-out) both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 820px) {
+      .two-col-setup, .workstation-grid {
+        grid-template-columns: 1fr;
+      }
+      .stepper {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .stepper {
+        grid-template-columns: 1fr;
+      }
+      .mode-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid" id="app-root">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div>
+        <p class="kicker">Spanish Speaking Proficiency • STAMP 4S Style</p>
+        <h1 class="title">Spanish Speaking Assessment &amp; ACTFL Evaluation</h1>
+        <p class="lede">
+          Complete a calibrated equipment check, an unscored practice prompt, and three open-ended Spanish speaking tasks aligned to ACTFL 2024 criteria toward the Intermediate Mid (Level 5) Seal of Biliteracy goal.
+        </p>
+      </div>
+      <div class="header-actions">
+        <span class="chip" id="header-mode-chip" data-status="info">Mode: Live Microphone</span>
+        <button type="button" class="btn btn-subtle btn-sm" id="btn-reset-session" onclick="handleResetSession(this)">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="rotate-ccw" aria-hidden="true" class="lucide lucide-rotate-ccw"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+          <span>Reset Session</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 4-Stage Stepper -->
+    <nav class="stepper" aria-label="Assessment stages">
+      <div class="step-item" id="step-nav-1" data-state="active">
+        <span class="step-num">1</span>
+        <span>Equipment &amp; Voice</span>
+      </div>
+      <div class="step-item" id="step-nav-2" data-state="pending">
+        <span class="step-num">2</span>
+        <span>Practice Warm-Up</span>
+      </div>
+      <div class="step-item" id="step-nav-3" data-state="pending">
+        <span class="step-num">3</span>
+        <span>Speaking Prompts (1–3)</span>
+      </div>
+      <div class="step-item" id="step-nav-4" data-state="pending">
+        <span class="step-num">4</span>
+        <span>ACTFL Score Report</span>
+      </div>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- STAGE 1: PRE-TEST EQUIPMENT CHECK & VOICE SETUP           -->
+    <!-- ========================================================= -->
+    <section id="view-setup" class="fade-in" aria-labelledby="setup-heading">
+      <!-- Embedded Preview / Microphone Policy Alert Banner -->
+      <div class="status-card" id="preview-warning-banner" data-status="alert" style="margin-bottom: var(--space-lg);">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:var(--space-md);">
+          <div style="max-width: 70ch;">
+            <div style="display:flex; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-xs);">
+              <span class="chip" data-status="alert">Microphone Blocked by Frame Policy</span>
+              <strong id="preview-banner-title">Embedded preview blocked microphone (NotAllowedError)</strong>
+            </div>
+            <p id="preview-banner-body" style="margin: 0 0 var(--space-sm) 0;">Your browser frame prevented the microphone prompt from appearing. Download this HTML file and open it directly in Google Chrome (or open this view in a standalone tab) so Chrome can ask for microphone permission—or switch to Simulated Spoken Transcript Mode below.</p>
+            <div class="row-actions">
+              <button type="button" class="btn btn-primary btn-sm" onclick="downloadStandaloneHtml()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="download" aria-hidden="true" class="lucide lucide-download"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>
+                <span>Download HTML to Open in Chrome</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="selectResponseMode('simulated')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="keyboard" aria-hidden="true" class="lucide lucide-keyboard"><path d="M10 8h.01"></path><path d="M12 12h.01"></path><path d="M14 8h.01"></path><path d="M16 12h.01"></path><path d="M18 8h.01"></path><path d="M6 8h.01"></path><path d="M7 16h10"></path><path d="M8 12h.01"></path><rect width="20" height="16" x="2" y="4" rx="2"></rect></svg>
+                <span>Use Simulated Spoken Transcript Mode Here</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col-setup">
+        <!-- Left Column: Microphone & Response Mode -->
+        <div class="card">
+          <h2 class="section-heading" id="setup-heading">1. Microphone Readiness &amp; Input Mode</h2>
+          <p class="muted" style="margin-top:0;">
+            Test your microphone input level before beginning. If your device has no microphone or is in a restricted preview frame, switch seamlessly to Simulated Spoken Transcript Mode.
+          </p>
+
+          <div class="mode-grid" role="group" aria-label="Response mode">
+            <button type="button" class="mode-option" id="mode-btn-mic" aria-pressed="true" onclick="selectResponseMode('mic')">
+              <span class="mode-title">Live Microphone Mode</span>
+              <span class="mode-desc">Record real Spanish audio (up to 3:00), listen back, + Add, and auto-transcribe.</span>
+            </button>
+            <button type="button" class="mode-option" id="mode-btn-sim" aria-pressed="false" onclick="selectResponseMode('simulated')">
+              <span class="mode-title">Simulated Transcript Mode</span>
+              <span class="mode-desc">Fallback mode when a mic is unavailable or blocked by an embedded preview frame.</span>
+            </button>
+          </div>
+
+          <div id="mic-setup-panel">
+            <div class="meter-box">
+              <div class="meter-header">
+                <span>Live Microphone Input Meter</span>
+                <span class="chip" id="mic-status-chip" data-status="alert">Blocked by Preview Frame</span>
+              </div>
+              <div class="meter-bars" id="setup-meter-bars" aria-hidden="true"><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div></div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm); font-size:0.84rem;">
+                <span class="muted" id="mic-level-label">Microphone access was blocked immediately by the embedded preview frame without prompting.</span>
+                <span style="font-family:var(--font-mono); font-variant-numeric:tabular-nums;" id="mic-peak-readout">0%</span>
+              </div>
+            </div>
+
+            <div class="row-actions" style="margin-top:var(--space-md);">
+              <button type="button" class="btn btn-primary" id="btn-test-mic" onclick="runMicrophoneCheck()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="mic" aria-hidden="true" class="lucide lucide-mic"><path d="M12 19v3"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><rect x="9" y="2" width="6" height="13" rx="3"></rect></svg>
+                <span>Test Microphone</span>
+              </button>
+              <button type="button" class="btn btn-subtle hidden" id="btn-stop-mic-test" onclick="stopMicrophoneMonitor()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="square" aria-hidden="true" class="lucide lucide-square"><rect width="18" height="18" x="3" y="3" rx="2"></rect></svg>
+                <span>Stop Test</span>
+              </button>
+              <button type="button" class="btn btn-subtle btn-sm" onclick="downloadStandaloneHtml()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="download" aria-hidden="true" class="lucide lucide-download"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>
+                <span>Save HTML for Chrome</span>
+              </button>
+            </div>
+
+            <div class="status-card" id="stt-capability-card" data-status="info" style="margin-top:var(--space-md);">
+              <strong style="display:block; margin-bottom:2px;">Live Spanish Speech Recognition</strong>
+              <span id="stt-capability-text" class="muted" style="font-size:0.9rem;">Supported in this browser (Spanish es-MX / es-ES). Your spoken words will transcribe live during recording.</span>
+            </div>
+          </div>
+
+          <div id="sim-setup-panel" class="status-card hidden" data-status="warn">
+            <strong style="display:block; margin-bottom:4px;">Simulated Spoken Transcript Mode Active</strong>
+            <p style="margin:0; font-size:0.92rem;">
+              You will still follow the exact STAMP 4S pacing (2 prompt audio plays, 3:00 timer, 1 +Add, 1 Re-Record, forward-only Next), and enter your spontaneous spoken response using the built-in Spanish accent bar for rubric scoring.
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Column: Natural Spanish Voice Selector & Test Rules -->
+        <div style="display:grid; gap:var(--space-lg);">
+          <div class="card">
+            <h2 class="section-heading">2. Natural Spanish Prompt Voice</h2>
+            <p class="muted" style="margin-top:0;">
+              Voices are automatically ranked to prioritize neural, enhanced, and natural-sounding Spanish voices over robotic local synthesis, using natural pacing and neutral pitch.
+            </p>
+
+            <div class="form-row">
+              <div class="field">
+                <label class="field-label" for="voice-select">Spanish Prompt Voice (Ranked by Naturalness)</label>
+                <select id="voice-select" class="select-input" onchange="handleVoiceChange(this.value)"><option value="Google español de Estados Unidos">Google español de Estados Unidos (es-US) — Neural / Enhanced ★ Top Ranked</option><option value="Google español">Google español (es-ES) — Neural / Enhanced</option><option value="Paulina">Paulina (es-MX) — Neural / Enhanced</option><option value="Mónica">Mónica (es-ES) — Neural / Enhanced</option><option value="Eddy (Spanish (Mexico))">Eddy (Spanish (Mexico)) (es-MX) — Natural Standard</option><option value="Flo (Spanish (Mexico))">Flo (Spanish (Mexico)) (es-MX) — Natural Standard</option><option value="Grandma (Spanish (Mexico))">Grandma (Spanish (Mexico)) (es-MX) — Natural Standard</option><option value="Grandpa (Spanish (Mexico))">Grandpa (Spanish (Mexico)) (es-MX) — Natural Standard</option><option value="Reed (Spanish (Mexico))">Reed (Spanish (Mexico)) (es-MX) — Natural Standard</option><option value="Rocko (Spanish (Mexico))">Rocko (Spanish (Mexico)) (es-MX) — Natural Standard</option><option value="Sandy (Spanish (Mexico))">Sandy (Spanish (Mexico)) (es-MX) — Natural Standard</option><option value="Shelley (Spanish (Mexico))">Shelley (Spanish (Mexico)) (es-MX) — Natural Standard</option><option value="Eddy (Spanish (Spain))">Eddy (Spanish (Spain)) (es-ES) — Natural Standard</option><option value="Flo (Spanish (Spain))">Flo (Spanish (Spain)) (es-ES) — Natural Standard</option><option value="Grandma (Spanish (Spain))">Grandma (Spanish (Spain)) (es-ES) — Natural Standard</option><option value="Grandpa (Spanish (Spain))">Grandpa (Spanish (Spain)) (es-ES) — Natural Standard</option><option value="Reed (Spanish (Spain))">Reed (Spanish (Spain)) (es-ES) — Natural Standard</option><option value="Rocko (Spanish (Spain))">Rocko (Spanish (Spain)) (es-ES) — Natural Standard</option><option value="Sandy (Spanish (Spain))">Sandy (Spanish (Spain)) (es-ES) — Natural Standard</option><option value="Shelley (Spanish (Spain))">Shelley (Spanish (Spain)) (es-ES) — Natural Standard</option></select>
+              </div>
+            </div>
+
+            <div class="form-row" style="margin-top:var(--space-md);">
+              <div class="field">
+                <label class="field-label" for="rate-select">Speaking Pace</label>
+                <select id="rate-select" class="select-input" onchange="handleRateChange(this.value)">
+                  <option value="0.90">0.90× — Deliberate &amp; Clear</option>
+                  <option value="0.96" selected="">0.96× — Natural Conversational (Recommended)</option>
+                  <option value="1.05">1.05× — Standard Native Tempo</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-secondary" id="btn-preview-voice" onclick="previewSelectedVoice()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="volume-2" aria-hidden="true" class="lucide lucide-volume-2"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"></path><path d="M16 9a5 5 0 0 1 0 6"></path><path d="M19.364 18.364a9 9 0 0 0 0-12.728"></path></svg>
+                <span>Preview Spanish Voice</span>
+              </button>
+            </div>
+
+            <div style="margin-top:var(--space-sm); display:flex; flex-wrap:wrap; gap:var(--space-sm); align-items:center;">
+              <span class="chip" id="voice-quality-chip" data-status="ok">Neural / Enhanced • es-US</span>
+              <span class="muted" id="voice-status-text" style="font-size:0.86rem;">Selected: Google español de Estados Unidos (pitch 1.0, 0.96× pace).</span>
+            </div>
+          </div>
+
+          <div class="card status-card" data-status="info">
+            <h2 class="section-heading">3. STAMP 4S Assessment Rules</h2>
+            <ul class="rules-list">
+              <li><strong>No outside aids:</strong> Do not use dictionaries, translation tools, phones, or external websites.</li>
+              <li><strong>No written notes or scripts:</strong> Do not write down and read your speaking response; spontaneous speech is required.</li>
+              <li><strong>Audio &amp; recording limits:</strong> Each Spanish prompt audio may be played up to <strong>2 times</strong>. Each response is capped at <strong>3:00</strong>, with at most <strong>1 +Add</strong> and <strong>1 Re-Record</strong>.</li>
+              <li><strong>Forward-only flow:</strong> Once you advance with <strong>Next</strong>, you cannot return to earlier prompts.</li>
+            </ul>
+
+            <label class="agree-row" for="rules-agree">
+              <input type="checkbox" id="rules-agree" onchange="handleRulesAgreement(this.checked)">
+              <span>I have tested my audio setup and agree to follow the assessment rules above.</span>
+            </label>
+
+            <div class="row-actions" style="margin-top:var(--space-md); justify-content:space-between;">
+              <span class="muted" id="setup-ready-hint" style="font-size:0.88rem;">Check the agreement box to begin the unscored practice prompt.</span>
+              <button type="button" class="btn btn-primary" id="btn-start-practice" disabled="" onclick="startPracticeStage()">
+                <span>Continue to Practice Warm-Up</span>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- STAGE 2 & 3: PRACTICE WARM-UP + 3 SCORED SPEAKING PROMPTS -->
+    <!-- ========================================================= -->
+    <section id="view-assessment" class="hidden fade-in" aria-labelledby="prompt-stage-title">
+      <div class="workstation-grid">
+        <!-- Left Panel: Prompt & Audio Playback -->
+        <div class="card">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+            <span class="chip" id="prompt-badge" data-status="info">Practice Warm-Up (Unscored)</span>
+            <span class="chip" id="prompt-target-chip" data-status="neutral">Familiarization</span>
+          </div>
+
+          <h2 class="section-heading" id="prompt-stage-title">Practice Prompt</h2>
+          <p class="muted" id="prompt-english-note" style="margin:0 0 var(--space-sm) 0; font-size:0.93rem;"></p>
+
+          <div class="prompt-card-es">
+            <p class="prompt-context-box" id="prompt-context-es"></p>
+            <p class="prompt-es-text" id="prompt-question-es" lang="es"></p>
+          </div>
+
+          <div class="status-card" data-status="info">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+              <div>
+                <strong style="display:block;">Spanish Prompt Audio</strong>
+                <span class="muted" style="font-size:0.86rem;">Read the prompt first, then listen up to 2 times.</span>
+              </div>
+              <span class="chip" id="prompt-plays-chip" data-status="info">Listens left: 2 of 2</span>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="btn btn-primary" id="btn-play-prompt" onclick="playCurrentPromptAudio()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="play" aria-hidden="true" class="lucide lucide-play"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>
+                <span id="play-prompt-label">Play Prompt Audio</span>
+              </button>
+              <button type="button" class="btn btn-subtle btn-sm hidden" id="btn-stop-prompt-audio" onclick="stopPromptAudio()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="square" aria-hidden="true" class="lucide lucide-square"><rect width="18" height="18" x="3" y="3" rx="2"></rect></svg>
+                <span>Stop Audio</span>
+              </button>
+            </div>
+            <p class="inline-notice" id="prompt-audio-feedback"></p>
+          </div>
+
+          <div style="margin-top:var(--space-md);">
+            <strong style="font-size:0.88rem; display:block; margin-bottom:4px;">Speaking Tips for Highest Rating</strong>
+            <ul class="rules-list" style="margin:0; font-size:0.88rem; color:var(--on-surface-variant);">
+              <li>Speak in complete, connected Spanish sentences and address every part of the prompt.</li>
+              <li>Use varied vocabulary, connecting words (<em>porque, además, sin embargo, cuando</em>), and shift time frames (present, past, future) where natural.</li>
+              <li>Avoid long pauses and do not read from pre-written notes.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Right Panel: Recording & Verification Console -->
+        <div class="card">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+            <h3 class="subhead" style="margin:0;">Your Speaking Response</h3>
+            <span class="chip" id="recording-status-chip" data-status="neutral">Ready to Record</span>
+          </div>
+
+          <!-- 3-Minute Timer -->
+          <div class="meter-box" style="margin-bottom:var(--space-md);">
+            <div class="timer-display">
+              <span class="field-label" style="margin:0;">Recording Timer (3:00 Max)</span>
+              <span class="timer-digits" id="timer-digits">00:00 / 03:00</span>
+            </div>
+            <div class="timer-track" role="progressbar" aria-valuemin="0" aria-valuemax="180" aria-valuenow="0" id="timer-progressbar">
+              <div class="timer-fill" id="timer-fill" data-recording="false" data-warn="false"></div>
+            </div>
+            <div id="live-meter-wrapper" style="margin-top:var(--space-xs);">
+              <div class="meter-bars" id="record-meter-bars" aria-hidden="true"><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div><div class="meter-bar" style="transform: scaleY(0.18);"></div></div>
+            </div>
+          </div>
+
+          <!-- Primary Recording Action Controls -->
+          <div class="row-actions" style="margin-bottom:var(--space-md);">
+            <button type="button" class="btn btn-primary" id="btn-begin-rec" onclick="beginRecording()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="mic" aria-hidden="true" class="lucide lucide-mic"><path d="M12 19v3"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><rect x="9" y="2" width="6" height="13" rx="3"></rect></svg>
+              <span>Begin Recording</span>
+            </button>
+            <button type="button" class="btn btn-danger" id="btn-stop-rec" disabled="" onclick="stopRecording()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="square" aria-hidden="true" class="lucide lucide-square"><rect width="18" height="18" x="3" y="3" rx="2"></rect></svg>
+              <span>Stop Recording</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-listen-rec" disabled="" onclick="listenToRecording()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="headphones" aria-hidden="true" class="lucide lucide-headphones"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"></path></svg>
+              <span>Listen</span>
+            </button>
+          </div>
+
+          <div class="row-actions" style="margin-bottom:var(--space-md);">
+            <button type="button" class="btn btn-subtle btn-sm" id="btn-add-rec" disabled="" onclick="addToRecording()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="plus-circle" aria-hidden="true" class="lucide lucide-plus-circle"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path><path d="M12 8v8"></path></svg>
+              <span id="add-rec-label">+ Add (1 left)</span>
+            </button>
+            <button type="button" class="btn btn-subtle btn-sm" id="btn-rerecord" disabled="" onclick="reRecordPrompt()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="refresh-cw" aria-hidden="true" class="lucide lucide-refresh-cw"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+              <span id="rerecord-label">Re-Record (1 left)</span>
+            </button>
+          </div>
+
+          <!-- Audio Playback Element (Live Mic Mode) -->
+          <div class="audio-verify-box hidden" id="audio-playback-box" style="margin-bottom:var(--space-md);">
+            <span class="field-label" style="margin:0;">Recorded Response Playback</span>
+            <audio id="recorded-audio-player" controls=""></audio>
+          </div>
+
+          <!-- Captured Transcript / Simulated Speech Area -->
+          <div class="field">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+              <label class="field-label" for="response-transcript" id="transcript-label">Captured Spanish Speech Transcript</label>
+              <span class="muted" style="font-family:var(--font-mono); font-size:0.78rem;" id="word-count-badge">0 words</span>
+            </div>
+
+            <div class="accent-bar" id="accent-bar" aria-label="Spanish accent characters">
+              <span class="muted" style="font-size:0.8rem; margin-right:4px;">Accents:</span>
+              <button type="button" class="accent-key" onclick="insertAccentChar('á')">á</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('é')">é</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('í')">í</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('ó')">ó</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('ú')">ú</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('ü')">ü</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('ñ')">ñ</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('¿')">¿</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('¡')">¡</button>
+            </div>
+
+            <textarea id="response-transcript" class="textarea-input" lang="es" placeholder="Your spoken Spanish transcript appears here automatically when speaking (or type your spontaneous spoken response in Simulated Mode)…" oninput="handleTranscriptInput(this.value)"></textarea>
+            <p class="inline-notice" id="transcript-helper-note">
+              In Live Microphone Mode, you may correct a misheard word from speech recognition after stopping your recording, without adding scripted material.
+            </p>
+          </div>
+
+          <!-- Optional Demo Preset Helper inside Simulated Mode -->
+          <details class="demo-details" id="demo-presets-box">
+            <summary>Evaluator Testing Presets (Load Sample Learner Speech)</summary>
+            <p class="muted" style="font-size:0.84rem; margin:var(--space-xs) 0;">
+              For testing how the rubric differentiates proficiency levels, load an authentic-style sample response for this prompt:
+            </p>
+            <div class="row-actions">
+              <button type="button" class="btn btn-subtle btn-sm" onclick="loadSampleTranscript('novice')">Sample: Novice High (L3)</button>
+              <button type="button" class="btn btn-subtle btn-sm" onclick="loadSampleTranscript('intMid')">Sample: Intermediate Mid (L5)</button>
+              <button type="button" class="btn btn-subtle btn-sm" onclick="loadSampleTranscript('advLow')">Sample: Advanced Low (L7)</button>
+            </div>
+          </details>
+
+          <p class="inline-notice" id="recording-error-msg" style="color:var(--error); font-weight:600;"></p>
+
+          <!-- Forward-Only Navigation -->
+          <div style="margin-top:var(--space-lg); padding-top:var(--space-md); border-top:1px solid var(--outline-variant); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+            <span class="muted" style="font-size:0.84rem;" id="forward-only-note">
+              Forward-only navigation: you cannot return after clicking Next.
+            </span>
+            <button type="button" class="btn btn-success" id="btn-next-prompt" disabled="" onclick="advancePrompt()">
+              <span id="next-prompt-label">Finish Practice &amp; Start Prompt 1</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- STAGE 4: RUBRIC-BASED EVALUATION & ACTFL SCORE REPORT     -->
+    <!-- ========================================================= -->
+    <section id="view-report" class="hidden fade-in" aria-labelledby="report-heading">
+      <!-- Top Verdict Banner -->
+      <div class="status-card" id="report-verdict-card" data-status="ok" style="margin-bottom:var(--space-lg);">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:var(--space-md);">
+          <div>
+            <div class="row-actions" style="margin-bottom:var(--space-xs);">
+              <span class="chip" id="report-seal-chip" data-status="ok">Goal Evaluated</span>
+              <span class="chip" id="report-mode-badge" data-status="info">STAMP 4S Rubric</span>
+            </div>
+            <h2 class="section-heading" id="report-heading">Overall Speaking Rating: —</h2>
+            <p class="muted" id="report-verdict-summary" style="margin:0; max-width:68ch;"></p>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportReportText()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-text" aria-hidden="true" class="lucide lucide-file-text"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg>
+              <span>Download Report (.txt)</span>
+            </button>
+            <button type="button" class="btn btn-subtle btn-sm" onclick="exportReportCsv()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="table" aria-hidden="true" class="lucide lucide-table"><path d="M12 3v18"></path><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 9h18"></path><path d="M3 15h18"></path></svg>
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Key Figures -->
+      <div class="kpi-grid" style="margin-bottom:var(--space-lg);">
+        <div class="status-card" id="kpi-level-card" data-status="ok">
+          <p class="kpi-label">ACTFL / STAMP Level</p>
+          <p class="kpi-value" id="kpi-overall-level">—</p>
+          <p class="kpi-caption" id="kpi-overall-sub">—</p>
+        </div>
+        <div class="status-card" data-status="info">
+          <p class="kpi-label">Primary Text Type</p>
+          <p class="kpi-value" id="kpi-text-type" style="font-size:1.32rem;">—</p>
+          <p class="kpi-caption">STAMP primary rubric anchor</p>
+        </div>
+        <div class="status-card" data-status="info">
+          <p class="kpi-label">Language Control</p>
+          <p class="kpi-value" id="kpi-lang-control">—</p>
+          <p class="kpi-caption" id="kpi-control-caption">Functions, vocabulary, accuracy</p>
+        </div>
+        <div class="status-card" data-status="info">
+          <p class="kpi-label">Time Frames Used</p>
+          <p class="kpi-value" id="kpi-timeframes" style="font-size:1.25rem;">—</p>
+          <p class="kpi-caption" id="kpi-words-total">—</p>
+        </div>
+      </div>
+
+      <!-- Target Reference-Range SVG Chart -->
+      <div class="card" style="margin-bottom:var(--space-lg);">
+        <h3 class="subhead">Proficiency Scale &amp; Seal of Biliteracy Target Band (Levels 1–8)</h3>
+        <p class="muted" style="margin:0 0 var(--space-md) 0; font-size:0.9rem;">
+          The shaded green band marks Levels 5–8 (Intermediate Mid through Advanced Mid), representing the Seal of Biliteracy Functional Fluency target range (Level 5) and Working Fluency benchmark (Level 7).
+        </p>
+        <div class="chart-wrap" id="scale-chart-container"></div>
+      </div>
+
+      <!-- Per-Prompt 3-Step STAMP Rating Breakdown -->
+      <div style="display:grid; gap:var(--space-md); margin-bottom:var(--space-lg);" id="per-prompt-reports"></div>
+
+      <!-- Next-Step Study Recommendations & Official Rubric Reference -->
+      <div class="two-col-setup">
+        <div class="card status-card" data-status="info">
+          <h3 class="subhead">Targeted Next-Step Recommendations</h3>
+          <ul class="rules-list" id="recommendations-list" style="margin-bottom:0;"></ul>
+        </div>
+
+        <div class="card">
+          <h3 class="subhead">STAMP Speaking Rubric Reference (Levels 1–8)</h3>
+          <div style="overflow-x:auto;">
+            <table class="rubric-table" id="rubric-ref-table">
+              <thead>
+                <tr>
+                  <th>Level</th>
+                  <th>ACTFL Sublevel</th>
+                  <th>Text Type Anchor</th>
+                </tr>
+              </thead>
+              <tbody id="rubric-ref-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="row-actions" style="margin-top:var(--space-lg); justify-content:flex-end;">
+        <button type="button" class="btn btn-primary" id="btn-retake-bottom" onclick="handleResetSession(this)">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="rotate-ccw" aria-hidden="true" class="lucide lucide-rotate-ccw"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+          <span>Start New Speaking Assessment</span>
+        </button>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>Aligned with ACTFL Proficiency Guidelines 2024 (FACT criteria) and Avant STAMP 4S Speaking workflow &amp; rubric benchmarks (educational simulation, not an official proctored score).</span>
+      <span>Target benchmark: Level 5 (Intermediate Mid) Functional Fluency • Level 7 (Advanced Low) Working Fluency.</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    /* =======================================================================
+       DATA & RUBRIC DEFINITIONS
+       ======================================================================= */
+    const MAX_RECORD_SECONDS = 180;
+    const MAX_PROMPT_PLAYS = 2;
+
+    const RUBRIC_LEVELS = [
+      {
+        level: 1,
+        name: `Novice Low`,
+        textType: `Words`,
+        summary: `Produces isolated words related to the prompt without grammatical connections.`
+      },
+      {
+        level: 2,
+        name: `Novice Mid`,
+        textType: `Phrases`,
+        summary: `Connects basic subjects and verbs or verbs and objects inconsistently in everyday topics.`
+      },
+      {
+        level: 3,
+        name: `Novice High`,
+        textType: `Simple Sentences`,
+        summary: `Creates simple sentences using memorized formulas and basic vocabulary.`
+      },
+      {
+        level: 4,
+        name: `Intermediate Low`,
+        textType: `Strings of Sentences`,
+        summary: `Produces simple sentences with added detail (adverbs, prepositional phrases) but minimal linking.`
+      },
+      {
+        level: 5,
+        name: `Intermediate Mid`,
+        textType: `Connected Sentences`,
+        summary: `Groups loosely connected ideas across majority of prompt; emerging control beyond simple present.`
+      },
+      {
+        level: 6,
+        name: `Intermediate High`,
+        textType: `Pre-Paragraph Language`,
+        summary: `Connects ideas with varied transitions and begins switching time frames (present, past, future) accurately.`
+      },
+      {
+        level: 7,
+        name: `Advanced Low`,
+        textType: `Paragraph / Advanced Language`,
+        summary: `Builds cohesive paragraph-length discourse with complex structures and natural time-frame switching.`
+      },
+      {
+        level: 8,
+        name: `Advanced Mid`,
+        textType: `Extended Paragraph & Language`,
+        summary: `Delivers richly organized, lexically dense speech across abstract and general topics with high accuracy.`
+      }
+    ];
+
+    const PROMPTS = [
+      {
+        id: `practice`,
+        isPractice: true,
+        badge: `Practice Warm-Up (Unscored)`,
+        targetLabel: `Familiarization`,
+        title: `Practice Prompt: Introducing Yourself`,
+        englishNote: `This unscored practice prompt lets you test the 2-listen audio button, 3:00 timer, Listen verification, + Add, and Re-Record before scored prompts begin.`,
+        contextEs: `Situación: Conoces a un estudiante nuevo en tu escuela.`,
+        questionEs: `¡Hola! ¿Cómo te llamas, de dónde eres y qué te gusta hacer los fines de semana?`,
+        samples: {
+          novice: `Me llamo Sofía. Soy de Texas. Me gusta música y amigos.`,
+          intMid: `Hola, me llamo Mateo y vivo en Chicago con mi familia. Los fines de semana me gusta jugar al fútbol en el parque porque hace buen tiempo, y después normalmente ceno con mis abuelos.`,
+          advLow: `¡Hola! Me llamo Lucía y crecí en una ciudad pequeña cerca de la costa, aunque ahora estudio en la universidad. Durante los fines de semana suelo participar en un club de voluntariado ambiental y, cuando tengo tiempo libre, exploro senderos nuevos para desconectarme de la rutina académica.`
+        }
+      },
+      {
+        id: `prompt1`,
+        isPractice: false,
+        promptNumber: 1,
+        badge: `Prompt 1 of 3 • Scored`,
+        targetLabel: `Target: Novice High → Intermediate Low/Mid`,
+        title: `Daily Routine & Personal Time`,
+        englishNote: `Respond in Spanish with complete sentences and specific times, sequences, and details about your routine and free time.`,
+        contextEs: `Situación: Un estudiante de intercambio quiere saber cómo es un día típico para ti durante la semana.`,
+        questionEs: `Describe tu rutina diaria desde que te despiertas hasta que te acuestas. ¿Qué actividades haces, a qué hora las haces normalmente y qué te gusta hacer en tu tiempo libre?`,
+        samples: {
+          novice: `Despierto siete. Escuela ocho. Como comida. Casa cuatro. Duermo diez.`,
+          intMid: `Normalmente me despierto a las seis y media de la mañana y desayuno rápido antes de ir a la escuela. Por la mañana tengo clases de matemáticas, historia y español, y después almuerzo con mis amigos en la cafetería. Por la tarde regreso a casa, hago mi tarea y practico baloncesto porque me ayuda a relajarme. En mi tiempo libre me gusta escuchar música y ver películas con mi hermana antes de acostarme a las diez.`,
+          advLow: `Durante la semana laboral mi rutina comienza muy temprano; suelo levantarme a las seis y cuarto para preparar el desayuno y organizar los materiales del día. Entre las ocho y las tres asisto a mis clases y colaboro en proyectos grupales, lo cual exige mucha concentración. Al terminar la jornada escolar, dedico una hora al entrenamiento físico para mantener el equilibrio entre el estudio y la salud. Finalmente, por las noches prefiero leer novelas históricas o conversar con mi familia sobre las noticias del día antes de descansar.`
+        }
+      },
+      {
+        id: `prompt2`,
+        isPractice: false,
+        promptNumber: 2,
+        badge: `Prompt 2 of 3 • Scored`,
+        targetLabel: `Seal Target: Intermediate Mid (Level 5)`,
+        title: `Memorable Past Experience & Narration`,
+        englishNote: `Narrate a real or realistic past event in Spanish. Connect your ideas sequentially and explain why the experience mattered.`,
+        contextEs: `Situación: Estás conversando con un amigo sobre una celebración familiar, un viaje o un evento especial.`,
+        questionEs: `Cuéntame sobre una celebración, un viaje o un evento especial que viviste recientemente. ¿Dónde fue, qué hiciste allí, con quién fuiste y por qué fue importante para ti?`,
+        samples: {
+          novice: `Fui playa familia. Muy bien. Comí tacos. Sol y agua.`,
+          intMid: `El verano pasado fui a Oaxaca con mis padres y mi primo para celebrar el cumpleaños de mi abuela. Primero visitamos el mercado tradicional donde probamos mole y compramos artesanías bonitas. Después caminamos por el centro histórico y por la noche tuvimos una cena grande con música en vivo. Ese viaje fue muy importante para mí porque hacía mucho tiempo que no estábamos todos juntos y aprendí más sobre las tradiciones de mi familia.`,
+          advLow: `Hace unos meses viajé con mi familia a la ciudad de Guanajuato para asistir a un festival cultural que se celebra cada otoño. Desde el primer día quedamos impresionados por la arquitectura colonial y los callejones llenos de música y teatro callejero. Durante el fin de semana recorrimos varios museos históricos, conversamos con artistas locales y compartimos comidas tradicionales que nunca habíamos probado. Esta experiencia resultó inolvidable no solo porque fortaleció nuestra unión familiar, sino también porque despertó en mí un interés profundo por la historia latinoamericana.`
+        }
+      },
+      {
+        id: `prompt3`,
+        isPractice: false,
+        promptNumber: 3,
+        badge: `Prompt 3 of 3 • Scored`,
+        targetLabel: `Stretch: Intermediate High → Advanced Low`,
+        title: `Community Problem & Future Proposal`,
+        englishNote: `Describe a school or community issue, propose a solution using future or conditional ideas, and support your opinion with clear reasons.`,
+        contextEs: `Situación: Tu escuela o comunidad quiere organizar una iniciativa para mejorar el ambiente escolar o apoyar a estudiantes nuevos.`,
+        questionEs: `¿Qué problema ves hoy en día en tu escuela o comunidad y qué propondrías para resolverlo en el futuro? Explica tus razones, da ejemplos específicos y describe qué pasaría si se aplicara tu idea.`,
+        samples: {
+          novice: `Basura en escuela. Malo. Más botes de basura por favor.`,
+          intMid: `En mi escuela veo un problema con la basura y el plástico en el patio después del almuerzo. Pienso que necesitamos más estaciones de reciclaje y campañas para educar a los estudiantes porque muchos no saben dónde poner las botellas. En el futuro, el club ambiental podría organizar carteles y competencias entre las clases. Si hiciéramos esto, la escuela estaría más limpia y todos cuidaríamos mejor el planeta.`,
+          advLow: `Actualmente uno de los desafíos más evidentes en nuestra comunidad escolar es la falta de integración que sienten los estudiantes recién llegados que todavía están aprendiendo el idioma. Aunque existen recursos académicos, muchas veces les cuesta participar en actividades extracurriculares por temor o falta de información clara. Para abordar esta situación, propondría crear un programa de mentoría bilingüe en el cual estudiantes mayores acompañen a los nuevos durante su primer semestre, organizando talleres semanales y guías accesibles. Si implementáramos esta iniciativa con el apoyo de los profesores, no solo mejoraríamos el rendimiento académico de esos jóvenes, sino que también construiríamos una cultura escolar mucho más empática e inclusiva.`
+        }
+      }
+    ];
+
+    /* =======================================================================
+       APPLICATION STATE
+       ======================================================================= */
+    const DEFAULT_STATE = {
+      stage: `setup`, // 'setup' | 'assessment' | 'report'
+      currentPromptIndex: 0, // 0 = practice, 1..3 = scored prompts
+      mode: `mic`, // 'mic' | 'simulated'
+      selectedVoiceURI: ``,
+      speechRate: 0.96,
+      rulesAgreed: false,
+      responses: {
+        practice: { transcript: ``, durationSec: 0, promptPlays: 0, addUsed: false, rerecordUsed: false, hasAudio: false },
+        prompt1: { transcript: ``, durationSec: 0, promptPlays: 0, addUsed: false, rerecordUsed: false, hasAudio: false },
+        prompt2: { transcript: ``, durationSec: 0, promptPlays: 0, addUsed: false, rerecordUsed: false, hasAudio: false },
+        prompt3: { transcript: ``, durationSec: 0, promptPlays: 0, addUsed: false, rerecordUsed: false, hasAudio: false }
+      },
+      evaluationReport: null
+    };
+
+    let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+
+    // Runtime audio/recording variables (non-persisted)
+    let rankedSpanishVoices = [];
+    let micStream = null;
+    let audioContext = null;
+    let analyserNode = null;
+    let meterAnimId = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let audioBlobsByPrompt = {};
+    let audioUrlsByPrompt = {};
+    let recordTimerInterval = null;
+    let isRecording = false;
+    let isAddingRecording = false;
+    let recognition = null;
+    let committedTranscript = ``;
+    let interimTranscript = ``;
+    let micTestActive = false;
+    let inEmbeddedFrame = false;
+
+    /* =======================================================================
+       INITIALIZATION & STATE PERSISTENCE
+       ======================================================================= */
+    document.addEventListener(`DOMContentLoaded`, async function () {
+      initMeterBars(`setup-meter-bars`, 20);
+      initMeterBars(`record-meter-bars`, 20);
+      detectEnvironmentAndStt();
+      initVoices();
+
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            restoreSavedState(saved);
+          }
+        }
+      } catch (err) {
+        // Ignore host storage read errors gracefully
+      }
+
+      renderAll();
+
+      if (typeof lucide !== `undefined` && lucide.createIcons) {
+        lucide.createIcons();
+      }
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    });
+
+    function restoreSavedState(saved) {
+      if (saved.stage) appState.stage = saved.stage;
+      if (typeof saved.currentPromptIndex === `number`) appState.currentPromptIndex = saved.currentPromptIndex;
+      if (saved.mode === `mic` || saved.mode === `simulated`) appState.mode = saved.mode;
+      if (typeof saved.selectedVoiceURI === `string`) appState.selectedVoiceURI = saved.selectedVoiceURI;
+      if (typeof saved.speechRate === `number`) appState.speechRate = saved.speechRate;
+      if (typeof saved.rulesAgreed === `boolean`) appState.rulesAgreed = saved.rulesAgreed;
+      if (saved.responses && typeof saved.responses === `object`) {
+        Object.keys(DEFAULT_STATE.responses).forEach(function (key) {
+          if (saved.responses[key]) {
+            appState.responses[key] = Object.assign({}, DEFAULT_STATE.responses[key], saved.responses[key]);
+          }
+        });
+      }
+      if (saved.evaluationReport) {
+        appState.evaluationReport = saved.evaluationReport;
+      }
+    }
+
+    async function persistState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState(appState);
+        }
+      } catch (err) {
+        // Ignore persistence errors in standalone mode
+      }
+    }
+
+    /* =======================================================================
+       ENVIRONMENT, EMBEDDED FRAME DETECTION & METER BARS
+       ======================================================================= */
+    function initMeterBars(containerId, count) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = ``;
+      for (let i = 0; i < count; i++) {
+        const bar = document.createElement(`div`);
+        bar.className = `meter-bar`;
+        container.appendChild(bar);
+      }
+    }
+
+    function detectEnvironmentAndStt() {
+      try {
+        inEmbeddedFrame = window.self !== window.top;
+      } catch (e) {
+        inEmbeddedFrame = true;
+      }
+
+      const sttEl = document.getElementById(`stt-capability-text`);
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (sttEl) {
+        if (SpeechRec) {
+          sttEl.textContent = `Supported in this browser (Spanish es-MX / es-ES). Your spoken words will transcribe live during recording.`;
+        } else {
+          sttEl.textContent = `Automatic speech-to-text is not supported in this browser engine. Your voice audio will still record and play back, and you can confirm or enter your spoken transcript for rubric evaluation.`;
+        }
+      }
+
+      // Check permissions API if available
+      if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: `microphone` }).then(function (status) {
+          if (status.state === `denied` && inEmbeddedFrame) {
+            showPreviewMicBlockedBanner(
+              `Embedded preview frame blocks microphone permission`,
+              `This assessment is running inside an embedded preview panel whose frame permissions policy blocks microphone access automatically without prompting. Open the assessment in a new browser tab—or click "Download HTML to Open in Chrome" below and open the file in Google Chrome—so Chrome can prompt you for microphone permission. You may also switch to Simulated Spoken Transcript Mode right here.`
+            );
+          }
+        }).catch(function () {
+          // Permissions query for microphone may throw in Safari/Firefox; handled on click
+        });
+      }
+
+      if (inEmbeddedFrame) {
+        const banner = document.getElementById(`preview-warning-banner`);
+        const titleEl = document.getElementById(`preview-banner-title`);
+        const bodyEl = document.getElementById(`preview-banner-body`);
+        if (banner && titleEl && bodyEl) {
+          banner.dataset.status = `warn`;
+          titleEl.textContent = `Embedded preview panel detected`;
+          bodyEl.textContent = `Many embedded preview panels block microphone access by browser frame policy without showing a permission prompt. Click "Test Microphone" to check: if it is blocked, download this HTML file and open it in Google Chrome (or open in a standalone tab) so Chrome can prompt for microphone permission—or use Simulated Spoken Transcript Mode directly below.`;
+          banner.classList.remove(`hidden`);
+        }
+      }
+    }
+
+    function showPreviewMicBlockedBanner(titleText, bodyText) {
+      const banner = document.getElementById(`preview-warning-banner`);
+      const titleEl = document.getElementById(`preview-banner-title`);
+      const bodyEl = document.getElementById(`preview-banner-body`);
+      if (!banner || !titleEl || !bodyEl) return;
+      banner.dataset.status = `alert`;
+      titleEl.textContent = titleText;
+      bodyEl.textContent = bodyText;
+      banner.classList.remove(`hidden`);
+    }
+
+    function downloadStandaloneHtml() {
+      try {
+        const htmlContent = `<!DOCTYPE html>\n` + document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: `text/html;charset=utf-8` });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement(`a`);
+        link.href = url;
+        link.download = `spanish-speaking-assessment-stamp4s.html`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      } catch (err) {
+        const msgEl = document.getElementById(`mic-level-label`);
+        if (msgEl) {
+          msgEl.textContent = `Save this page using your browser File → Save Page As menu, then open the saved .html file in Google Chrome.`;
+        }
+      }
+    }
+
+    /* =======================================================================
+       NATURAL SPANISH VOICE RANKING & SPEECH SYNTHESIS
+       ======================================================================= */
+    function scoreSpanishVoice(voice) {
+      const name = (voice.name || ``).toLowerCase();
+      const lang = (voice.lang || ``).toLowerCase();
+      let score = 0;
+
+      // Penalize robotic / legacy local engines heavily
+      if (
+        name.includes(`espeak`) ||
+        name.includes(`festival`) ||
+        name.includes(`mbrola`) ||
+        name.includes(`pico`) ||
+        name.includes(`compact`)
+      ) {
+        score -= 120;
+      }
+
+      // Prioritize Google, Microsoft Natural/Online, and Apple Enhanced/Premium voices
+      if (name.includes(`google español`) || name.includes(`google espanol`)) score += 110;
+      if (name.includes(`natural`) || name.includes(`online`) || name.includes(`neural`)) score += 105;
+      if (name.includes(`enhanced`) || name.includes(`premium`) || name.includes(`siri`)) score += 95;
+
+      const premiumSpanishNames = [
+        `paulina`, `mónica`, `monica`, `jorge`, `sabina`, `dalia`,
+        `alvaro`, `álvaro`, `elvira`, `paloma`, `juan`, `marisol`,
+        `soledad`, `carlos`, `raul`, `raúl`, `helena`, `laura`, `lucia`, `lucía`
+      ];
+      for (let i = 0; i < premiumSpanishNames.length; i++) {
+        if (name.includes(premiumSpanishNames[i])) {
+          score += 60;
+          break;
+        }
+      }
+
+      // Preferred Spanish locales
+      if (lang === `es-mx` || lang === `es_mx`) score += 35;
+      else if (lang === `es-us` || lang === `es_us`) score += 32;
+      else if (lang === `es-es` || lang === `es_es`) score += 30;
+      else if (lang.startsWith(`es`)) score += 20;
+
+      // Cloud/network voices tend to be neural and natural
+      if (voice.localService === false) score += 22;
+
+      return score;
+    }
+
+    function getVoiceTierLabel(voice) {
+      const score = scoreSpanishVoice(voice);
+      if (score >= 90) return `Neural / Enhanced`;
+      if (score >= 30) return `Natural Standard`;
+      return `Basic OS`;
+    }
+
+    function initVoices() {
+      if (!(`speechSynthesis` in window)) {
+        populateVoiceDropdown([]);
+        return;
+      }
+
+      function loadAndRank() {
+        const allVoices = window.speechSynthesis.getVoices() || [];
+        const esVoices = allVoices.filter(function (v) {
+          return (v.lang || ``).toLowerCase().startsWith(`es`);
+        });
+        esVoices.sort(function (a, b) {
+          return scoreSpanishVoice(b) - scoreSpanishVoice(a);
+        });
+        rankedSpanishVoices = esVoices;
+        populateVoiceDropdown(esVoices);
+      }
+
+      loadAndRank();
+      window.speechSynthesis.onvoiceschanged = loadAndRank;
+      // Retry shortly for Chromium async voice loading
+      setTimeout(loadAndRank, 350);
+      setTimeout(loadAndRank, 1100);
+    }
+
+    function populateVoiceDropdown(voices) {
+      const selectEl = document.getElementById(`voice-select`);
+      const chipEl = document.getElementById(`voice-quality-chip`);
+      const textEl = document.getElementById(`voice-status-text`);
+      if (!selectEl || !chipEl || !textEl) return;
+
+      selectEl.innerHTML = ``;
+
+      if (!voices.length) {
+        const opt = document.createElement(`option`);
+        opt.value = ``;
+        opt.textContent = `Default Browser Spanish Voice (Unavailable in Sandbox)`;
+        selectEl.appendChild(opt);
+        chipEl.dataset.status = `warn`;
+        chipEl.textContent = `No OS Spanish Voices Detected`;
+        textEl.textContent = `Prompt text remains fully readable and audio play tracking works normally.`;
+        return;
+      }
+
+      voices.forEach(function (v, idx) {
+        const opt = document.createElement(`option`);
+        opt.value = v.voiceURI;
+        const tier = getVoiceTierLabel(v);
+        opt.textContent = `${v.name} (${v.lang}) — ${tier}${idx === 0 ? ` ★ Top Ranked` : ``}`;
+        selectEl.appendChild(opt);
+      });
+
+      const foundSaved = voices.some(function (v) { return v.voiceURI === appState.selectedVoiceURI; });
+      if (!foundSaved) {
+        appState.selectedVoiceURI = voices[0].voiceURI;
+      }
+      selectEl.value = appState.selectedVoiceURI;
+      updateVoiceMetaUI();
+    }
+
+    function updateVoiceMetaUI() {
+      const chipEl = document.getElementById(`voice-quality-chip`);
+      const textEl = document.getElementById(`voice-status-text`);
+      const rateEl = document.getElementById(`rate-select`);
+      if (!chipEl || !textEl) return;
+
+      if (rateEl) {
+        rateEl.value = String(appState.speechRate);
+      }
+
+      const selected = rankedSpanishVoices.find(function (v) {
+        return v.voiceURI === appState.selectedVoiceURI;
+      });
+      if (!selected) return;
+
+      const tier = getVoiceTierLabel(selected);
+      chipEl.dataset.status = tier === `Neural / Enhanced` ? `ok` : `info`;
+      chipEl.textContent = `${tier} • ${selected.lang}`;
+      textEl.textContent = `Selected: ${selected.name} (pitch 1.0, ${appState.speechRate}× pace).`;
+    }
+
+    function handleVoiceChange(voiceURI) {
+      appState.selectedVoiceURI = voiceURI;
+      updateVoiceMetaUI();
+      persistState();
+    }
+
+    function handleRateChange(rateVal) {
+      const parsed = parseFloat(rateVal);
+      if (!isNaN(parsed)) {
+        appState.speechRate = parsed;
+        updateVoiceMetaUI();
+        persistState();
+      }
+    }
+
+    function speakSpanishText(text, onStartCb, onEndCb) {
+      if (!(`speechSynthesis` in window)) {
+        if (onEndCb) onEndCb(`Speech synthesis unavailable in this browser.`);
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+      } catch (e) {
+        // Ignore cancel errors
+      }
+
+      const utter = new SpeechSynthesisUtterance(text);
+      const chosen = rankedSpanishVoices.find(function (v) {
+        return v.voiceURI === appState.selectedVoiceURI;
+      }) || rankedSpanishVoices[0];
+
+      if (chosen) {
+        utter.voice = chosen;
+        utter.lang = chosen.lang;
+      } else {
+        utter.lang = `es-MX`;
+      }
+      // Natural pacing and zero artificial pitch distortion
+      utter.pitch = 1.0;
+      utter.rate = appState.speechRate || 0.96;
+      utter.volume = 1.0;
+
+      utter.onstart = function () {
+        if (onStartCb) onStartCb();
+      };
+      utter.onend = function () {
+        if (onEndCb) onEndCb(null);
+      };
+      utter.onerror = function () {
+        if (onEndCb) onEndCb(`Browser speech engine could not play audio in this frame.`);
+      };
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function previewSelectedVoice() {
+      const statusEl = document.getElementById(`voice-status-text`);
+      if (statusEl) statusEl.textContent = `Playing Spanish voice preview…`;
+      speakSpanishText(
+        `Hola, bienvenido a la evaluación oral de español. Escucha atentamente cada pregunta antes de comenzar tu grabación.`,
+        null,
+        function (errMsg) {
+          if (errMsg && statusEl) {
+            statusEl.textContent = errMsg;
+          } else {
+            updateVoiceMetaUI();
+          }
+        }
+      );
+    }
+
+    /* =======================================================================
+       MICROPHONE CHECK & LIVE LEVEL METER
+       ======================================================================= */
+    function selectResponseMode(mode) {
+      if (isRecording) return;
+      appState.mode = mode === `simulated` ? `simulated` : `mic`;
+      if (appState.mode === `simulated`) {
+        stopMicrophoneMonitor();
+      }
+      persistState();
+      renderSetupView();
+      renderHeaderChips();
+    }
+
+    async function runMicrophoneCheck() {
+      const chip = document.getElementById(`mic-status-chip`);
+      const label = document.getElementById(`mic-level-label`);
+      const btnStart = document.getElementById(`btn-test-mic`);
+      const btnStop = document.getElementById(`btn-stop-mic-test`);
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (chip) { chip.dataset.status = `alert`; chip.textContent = `API Unavailable`; }
+        if (label) label.textContent = `This browser or insecure context does not expose microphone capture. Switch to Simulated Spoken Transcript Mode or open in Chrome.`;
+        return;
+      }
+
+      const requestStart = performance.now();
+      if (chip) { chip.dataset.status = `info`; chip.textContent = `Requesting Access…`; }
+      if (label) label.textContent = `Waiting for microphone permission…`;
+
+      try {
+        stopMicrophoneMonitor();
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true }
+        });
+        micTestActive = true;
+        if (chip) { chip.dataset.status = `ok`; chip.textContent = `Mic Ready`; }
+        if (label) label.textContent = `Speak a few words in Spanish — bars should rise cleanly above 15%.`;
+        if (btnStart) btnStart.classList.add(`hidden`);
+        if (btnStop) btnStop.classList.remove(`hidden`);
+
+        startAudioMeter(micStream, `setup-meter-bars`, `mic-peak-readout`);
+      } catch (err) {
+        const elapsed = performance.now() - requestStart;
+        const errName = err && err.name ? err.name : `Error`;
+        const likelyFrameBlocked =
+          inEmbeddedFrame ||
+          errName === `SecurityError` ||
+          (errName === `NotAllowedError` && elapsed < 250);
+
+        if (chip) {
+          chip.dataset.status = `alert`;
+          chip.textContent = likelyFrameBlocked ? `Blocked by Preview Frame` : `Permission Denied`;
+        }
+
+        if (likelyFrameBlocked) {
+          if (label) {
+            label.textContent = `Microphone access was blocked immediately by the embedded preview frame without prompting.`;
+          }
+          showPreviewMicBlockedBanner(
+            `Embedded preview blocked microphone (${errName})`,
+            `Your browser frame prevented the microphone prompt from appearing. Download this HTML file and open it directly in Google Chrome (or open this view in a standalone tab) so Chrome can ask for microphone permission—or switch to Simulated Spoken Transcript Mode below.`
+          );
+        } else if (errName === `NotFoundError` || errName === `DevicesNotFoundError`) {
+          if (label) label.textContent = `No microphone hardware detected. Switch to Simulated Spoken Transcript Mode to continue.`;
+        } else {
+          if (label) label.textContent = `Microphone error (${errName}): Allow microphone access in your browser site settings or use Simulated Mode.`;
+        }
+      }
+    }
+
+    function startAudioMeter(stream, barsId, peakId) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (audioContext) {
+          try { audioContext.close(); } catch (e) {}
+        }
+        audioContext = new AudioCtx();
+        const source = audioContext.createMediaStreamSource(stream);
+        analyserNode = audioContext.createAnalyser();
+        analyserNode.fftSize = 256;
+        source.connect(analyserNode);
+
+        const dataArray = new Uint8Array(analyserNode.frequencyBinCount);
+        const barsContainer = document.getElementById(barsId);
+        const bars = barsContainer ? barsContainer.querySelectorAll(`.meter-bar`) : [];
+        const peakEl = peakId ? document.getElementById(peakId) : null;
+
+        function tick() {
+          if (!analyserNode) return;
+          analyserNode.getByteTimeDomainData(dataArray);
+          let maxDev = 0;
+          for (let i = 0; i < dataArray.length; i++) {
+            const dev = Math.abs(dataArray[i] - 128);
+            if (dev > maxDev) maxDev = dev;
+          }
+          const levelPct = Math.min(100, Math.round((maxDev / 64) * 100));
+          if (peakEl) peakEl.textContent = `${levelPct}%`;
+
+          const activeBars = Math.round((levelPct / 100) * bars.length);
+          for (let b = 0; b < bars.length; b++) {
+            const bar = bars[b];
+            bar.classList.remove(`active-low`, `active-mid`, `active-high`);
+            if (b < activeBars) {
+              const ratio = 0.35 + 0.65 * ((b + 1) / bars.length);
+              bar.style.transform = `scaleY(${ratio.toFixed(2)})`;
+              if (b > bars.length * 0.78) bar.classList.add(`active-high`);
+              else if (b > bars.length * 0.42) bar.classList.add(`active-mid`);
+              else bar.classList.add(`active-low`);
+            } else {
+              bar.style.transform = `scaleY(0.18)`;
+            }
+          }
+          meterAnimId = requestAnimationFrame(tick);
+        }
+
+        cancelAnimationFrame(meterAnimId);
+        tick();
+      } catch (err) {
+        // Ignore AudioContext failure in unsupported environments
+      }
+    }
+
+    function stopMicrophoneMonitor() {
+      micTestActive = false;
+      cancelAnimationFrame(meterAnimId);
+      analyserNode = null;
+      if (audioContext) {
+        try { audioContext.close(); } catch (e) {}
+        audioContext = null;
+      }
+      if (micStream && !isRecording) {
+        micStream.getTracks().forEach(function (t) { t.stop(); });
+        micStream = null;
+      }
+      const btnStart = document.getElementById(`btn-test-mic`);
+      const btnStop = document.getElementById(`btn-stop-mic-test`);
+      if (btnStart) btnStart.classList.remove(`hidden`);
+      if (btnStop) btnStop.classList.add(`hidden`);
+      resetMeterBars(`setup-meter-bars`);
+      resetMeterBars(`record-meter-bars`);
+    }
+
+    function resetMeterBars(barsId) {
+      const container = document.getElementById(barsId);
+      if (!container) return;
+      const bars = container.querySelectorAll(`.meter-bar`);
+      bars.forEach(function (bar) {
+        bar.classList.remove(`active-low`, `active-mid`, `active-high`);
+        bar.style.transform = `scaleY(0.18)`;
+      });
+    }
+
+    /* =======================================================================
+       STAGE NAVIGATION & SETUP HANDLERS
+       ======================================================================= */
+    function handleRulesAgreement(checked) {
+      appState.rulesAgreed = Boolean(checked);
+      const btn = document.getElementById(`btn-start-practice`);
+      const hint = document.getElementById(`setup-ready-hint`);
+      if (btn) btn.disabled = !appState.rulesAgreed;
+      if (hint) {
+        hint.textContent = appState.rulesAgreed
+          ? `Ready! Click to begin the unscored practice prompt.`
+          : `Check the agreement box to begin the unscored practice prompt.`;
+      }
+      persistState();
+    }
+
+    function startPracticeStage() {
+      if (!appState.rulesAgreed) return;
+      stopMicrophoneMonitor();
+      appState.stage = `assessment`;
+      appState.currentPromptIndex = 0;
+      persistState();
+      renderAll();
+    }
+
+    function handleResetSession(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        const span = btn.querySelector(`span`);
+        if (span) span.textContent = `Click again to confirm reset`;
+        setTimeout(function () {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            if (span) span.textContent = btn.id === `btn-retake-bottom` ? `Start New Speaking Assessment` : `Reset Session`;
+          }
+        }, 4000);
+        return;
+      }
+
+      if (btn) {
+        btn.dataset.armed = `false`;
+        const span = btn.querySelector(`span`);
+        if (span) span.textContent = btn.id === `btn-retake-bottom` ? `Start New Speaking Assessment` : `Reset Session`;
+      }
+
+      stopAnyActiveCapture();
+      stopPromptAudio();
+      Object.keys(audioUrlsByPrompt).forEach(function (k) {
+        try { URL.revokeObjectURL(audioUrlsByPrompt[k]); } catch (e) {}
+      });
+      audioBlobsByPrompt = {};
+      audioUrlsByPrompt = {};
+
+      const keepVoice = appState.selectedVoiceURI;
+      const keepRate = appState.speechRate;
+      const keepMode = appState.mode;
+      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      appState.selectedVoiceURI = keepVoice;
+      appState.speechRate = keepRate;
+      appState.mode = keepMode;
+
+      persistState();
+      renderAll();
+    }
+
+    /* =======================================================================
+       PROMPT AUDIO PLAYBACK (2-PLAY CAP)
+       ======================================================================= */
+    function playCurrentPromptAudio() {
+      const prompt = PROMPTS[appState.currentPromptIndex];
+      if (!prompt) return;
+      const resp = appState.responses[prompt.id];
+      if (resp.promptPlays >= MAX_PROMPT_PLAYS) return;
+
+      resp.promptPlays += 1;
+      persistState();
+      updatePromptAudioUI();
+
+      const stopBtn = document.getElementById(`btn-stop-prompt-audio`);
+      const feedback = document.getElementById(`prompt-audio-feedback`);
+      if (stopBtn) stopBtn.classList.remove(`hidden`);
+      if (feedback) feedback.textContent = `Playing Spanish prompt audio (${resp.promptPlays} of ${MAX_PROMPT_PLAYS})…`;
+
+      const spokenText = `${prompt.contextEs} ${prompt.questionEs}`;
+      speakSpanishText(spokenText, null, function (errMsg) {
+        if (stopBtn) stopBtn.classList.add(`hidden`);
+        if (feedback) {
+          feedback.textContent = errMsg
+            ? errMsg
+            : (resp.promptPlays >= MAX_PROMPT_PLAYS
+                ? `Maximum of 2 audio plays reached for this prompt.`
+                : `Audio finished. You have ${MAX_PROMPT_PLAYS - resp.promptPlays} listen remaining.`);
+        }
+      });
+    }
+
+    function stopPromptAudio() {
+      if (`speechSynthesis` in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      const stopBtn = document.getElementById(`btn-stop-prompt-audio`);
+      if (stopBtn) stopBtn.classList.add(`hidden`);
+    }
+
+    function updatePromptAudioUI() {
+      const prompt = PROMPTS[appState.currentPromptIndex];
+      if (!prompt) return;
+      const resp = appState.responses[prompt.id];
+      const remaining = Math.max(0, MAX_PROMPT_PLAYS - resp.promptPlays);
+
+      const chip = document.getElementById(`prompt-plays-chip`);
+      const btn = document.getElementById(`btn-play-prompt`);
+      const lbl = document.getElementById(`play-prompt-label`);
+
+      if (chip) {
+        chip.dataset.status = remaining === 0 ? `alert` : `info`;
+        chip.textContent = remaining === 0 ? `Listens left: 0 of 2 (Locked)` : `Listens left: ${remaining} of 2`;
+      }
+      if (btn) btn.disabled = remaining === 0;
+      if (lbl) lbl.textContent = remaining === 0 ? `Audio Limit Reached` : `Play Prompt Audio`;
+    }
+
+    /* =======================================================================
+       RECORDING ENGINE (BEGIN, STOP, LISTEN, + ADD [1x], RE-RECORD [1x])
+       ======================================================================= */
+    async function beginRecording(isAddExtension) {
+      const prompt = PROMPTS[appState.currentPromptIndex];
+      if (!prompt || isRecording) return;
+      const resp = appState.responses[prompt.id];
+      const errEl = document.getElementById(`recording-error-msg`);
+      if (errEl) errEl.textContent = ``;
+
+      if (resp.durationSec >= MAX_RECORD_SECONDS) {
+        if (errEl) errEl.textContent = `The 3:00 maximum recording limit for this prompt has been reached.`;
+        return;
+      }
+
+      isAddingRecording = Boolean(isAddExtension);
+      if (!isAddingRecording) {
+        // Fresh take
+        recordedChunks = [];
+        resp.durationSec = 0;
+        if (!resp.rerecordUsed) {
+          // Only clear if starting fresh
+          committedTranscript = ``;
+          resp.transcript = ``;
+        }
+      } else {
+        committedTranscript = resp.transcript ? resp.transcript.trim() + ` ` : ``;
+      }
+      interimTranscript = ``;
+
+      if (appState.mode === `mic`) {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error(`Microphone API unavailable`);
+          }
+          if (!micStream || !micStream.active) {
+            micStream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: true, noiseSuppression: true }
+            });
+          }
+          startAudioMeter(micStream, `record-meter-bars`, null);
+
+          if (!isAddingRecording) {
+            recordedChunks = [];
+          }
+
+          if (typeof MediaRecorder !== `undefined`) {
+            mediaRecorder = new MediaRecorder(micStream);
+            mediaRecorder.ondataavailable = function (e) {
+              if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+            };
+            mediaRecorder.onstop = function () {
+              finalizeAudioBlob(prompt.id);
+            };
+            mediaRecorder.start(250);
+          }
+          startSpeechRecognition();
+        } catch (err) {
+          if (errEl) {
+            errEl.textContent = `Could not start microphone (${err.name || `Blocked`}). You can switch to Simulated Spoken Transcript Mode or open this HTML file in Chrome.`;
+          }
+          return;
+        }
+      }
+
+      isRecording = true;
+      startRecordTimer(prompt.id);
+      updateRecordingControlsUI();
+    }
+
+    function startSpeechRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return;
+      try {
+        if (recognition) {
+          try { recognition.stop(); } catch (e) {}
+        }
+        recognition = new SpeechRec();
+        recognition.lang = `es-MX`;
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onresult = function (event) {
+          let interim = ``;
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const text = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              committedTranscript += text.trim() + ` `;
+            } else {
+              interim += text;
+            }
+          }
+          interimTranscript = interim;
+          const combined = (committedTranscript + interimTranscript).trim();
+          const prompt = PROMPTS[appState.currentPromptIndex];
+          if (prompt) {
+            appState.responses[prompt.id].transcript = combined;
+            const ta = document.getElementById(`response-transcript`);
+            if (ta) ta.value = combined;
+            updateWordCount(combined);
+            updateNextButtonState();
+          }
+        };
+
+        recognition.onerror = function () {
+          // Ignore non-fatal speech recognition errors; user still has audio + transcript box
+        };
+
+        recognition.onend = function () {
+          if (isRecording && appState.mode === `mic`) {
+            try { recognition.start(); } catch (e) {}
+          }
+        };
+
+        recognition.start();
+      } catch (e) {
+        // Speech recognition optional
+      }
+    }
+
+    function startRecordTimer(promptId) {
+      clearInterval(recordTimerInterval);
+      recordTimerInterval = setInterval(function () {
+        if (!isRecording) return;
+        const resp = appState.responses[promptId];
+        resp.durationSec += 1;
+        updateTimerUI(resp.durationSec, true);
+        if (resp.durationSec >= MAX_RECORD_SECONDS) {
+          stopRecording();
+        }
+      }, 1000);
+    }
+
+    function stopRecording() {
+      if (!isRecording) return;
+      isRecording = false;
+      clearInterval(recordTimerInterval);
+
+      if (recognition) {
+        try { recognition.stop(); } catch (e) {}
+      }
+
+      const prompt = PROMPTS[appState.currentPromptIndex];
+      if (mediaRecorder && mediaRecorder.state !== `inactive`) {
+        try { mediaRecorder.stop(); } catch (e) {}
+      } else if (prompt && recordedChunks.length > 0) {
+        finalizeAudioBlob(prompt.id);
+      }
+
+      cancelAnimationFrame(meterAnimId);
+      resetMeterBars(`record-meter-bars`);
+      if (micStream) {
+        micStream.getTracks().forEach(function (t) { t.stop(); });
+        micStream = null;
+      }
+
+      if (prompt) {
+        const resp = appState.responses[prompt.id];
+        if (appState.mode === `mic`) {
+          resp.hasAudio = recordedChunks.length > 0 || Boolean(audioUrlsByPrompt[prompt.id]);
+        }
+        persistState();
+      }
+      updateRecordingControlsUI();
+    }
+
+    function finalizeAudioBlob(promptId) {
+      if (!recordedChunks.length) return;
+      try {
+        const blob = new Blob(recordedChunks, { type: recordedChunks[0].type || `audio/webm` });
+        audioBlobsByPrompt[promptId] = blob;
+        if (audioUrlsByPrompt[promptId]) {
+          URL.revokeObjectURL(audioUrlsByPrompt[promptId]);
+        }
+        const url = URL.createObjectURL(blob);
+        audioUrlsByPrompt[promptId] = url;
+        appState.responses[promptId].hasAudio = true;
+
+        const player = document.getElementById(`recorded-audio-player`);
+        const box = document.getElementById(`audio-playback-box`);
+        if (player && box) {
+          player.src = url;
+          box.classList.remove(`hidden`);
+        }
+        updateRecordingControlsUI();
+      } catch (e) {
+        // Ignore blob creation error
+      }
+    }
+
+    function listenToRecording() {
+      const prompt = PROMPTS[appState.currentPromptIndex];
+      if (!prompt) return;
+      const resp = appState.responses[prompt.id];
+
+      if (appState.mode === `mic` && audioUrlsByPrompt[prompt.id]) {
+        const player = document.getElementById(`recorded-audio-player`);
+        const box = document.getElementById(`audio-playback-box`);
+        if (player && box) {
+          box.classList.remove(`hidden`);
+          player.src = audioUrlsByPrompt[prompt.id];
+          player.play().catch(function () {});
+        }
+      } else if (resp.transcript.trim()) {
+        // In simulated mode or if audio blob unavailable, read back the student's response
+        speakSpanishText(resp.transcript.trim(), null, null);
+      }
+    }
+
+    function addToRecording() {
+      const prompt = PROMPTS[appState.currentPromptIndex];
+      if (!prompt || isRecording) return;
+      const resp = appState.responses[prompt.id];
+      if (resp.addUsed) return;
+
+      resp.addUsed = true;
+      persistState();
+      beginRecording(true);
+    }
+
+    function reRecordPrompt() {
+      const prompt = PROMPTS[appState.currentPromptIndex];
+      if (!prompt || isRecording) return;
+      const resp = appState.responses[prompt.id];
+      if (resp.rerecordUsed) return;
+
+      resp.rerecordUsed = true;
+      resp.durationSec = 0;
+      resp.hasAudio = false;
+      resp.transcript = ``;
+      committedTranscript = ``;
+      interimTranscript = ``;
+      recordedChunks = [];
+      if (audioUrlsByPrompt[prompt.id]) {
+        try { URL.revokeObjectURL(audioUrlsByPrompt[prompt.id]); } catch (e) {}
+        delete audioUrlsByPrompt[prompt.id];
+      }
+      const box = document.getElementById(`audio-playback-box`);
+      if (box) box.classList.add(`hidden`);
+      const ta = document.getElementById(`response-transcript`);
+      if (ta) ta.value = ``;
+      updateWordCount(``);
+      persistState();
+      beginRecording(false);
+    }
+
+    function stopAnyActiveCapture() {
+      if (isRecording) stopRecording();
+      stopMicrophoneMonitor();
+    }
+
+    function handleTranscriptInput(val) {
+      const prompt = PROMPTS[appState.currentPromptIndex];
+      if (!prompt) return;
+      appState.responses[prompt.id].transcript = val;
+      committedTranscript = val;
+      updateWordCount(val);
+      updateRecordingControlsUI();
+      persistState();
+    }
+
+    function insertAccentChar(ch) {
+      const ta = document.getElementById(`response-transcript`);
+      if (!ta) return;
+      const start = ta.selectionStart || ta.value.length;
+      const end = ta.selectionEnd || ta.value.length;
+      const nextVal = ta.value.slice(0, start) + ch + ta.value.slice(end);
+      ta.value = nextVal;
+      ta.focus();
+      ta.setSelectionRange(start + ch.length, start + ch.length);
+      handleTranscriptInput(nextVal);
+    }
+
+    function loadSampleTranscript(tierKey) {
+      const prompt = PROMPTS[appState.currentPromptIndex];
+      if (!prompt || isRecording) return;
+      const sample = prompt.samples[tierKey] || ``;
+      const ta = document.getElementById(`response-transcript`);
+      if (ta) ta.value = sample;
+      const resp = appState.responses[prompt.id];
+      resp.transcript = sample;
+      if (resp.durationSec === 0) {
+        resp.durationSec = tierKey === `novice` ? 22 : (tierKey === `intMid` ? 58 : 94);
+      }
+      updateTimerUI(resp.durationSec, false);
+      updateWordCount(sample);
+      updateRecordingControlsUI();
+      persistState();
+    }
+
+    function formatTimeMMSS(totalSec) {
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${String(mins).padStart(2, `0`)}:${String(secs).padStart(2, `0`)}`;
+    }
+
+    function updateTimerUI(durationSec, active) {
+      const digits = document.getElementById(`timer-digits`);
+      const fill = document.getElementById(`timer-fill`);
+      const bar = document.getElementById(`timer-progressbar`);
+      if (digits) digits.textContent = `${formatTimeMMSS(durationSec)} / 03:00`;
+      const pct = Math.min(100, (durationSec / MAX_RECORD_SECONDS) * 100);
+      if (fill) {
+        fill.style.width = `${pct.toFixed(1)}%`;
+        fill.dataset.recording = active ? `true` : `false`;
+        fill.dataset.warn = durationSec >= 150 ? `true` : `false`;
+      }
+      if (bar) bar.setAttribute(`aria-valuenow`, String(durationSec));
+    }
+
+    function updateWordCount(text) {
+      const el = document.getElementById(`word-count-badge`);
+      if (!el) return;
+      const words = tokenizeSpanish(text);
+      el.textContent = `${words.length} ${words.length === 1 ? `word` : `words`}`;
+    }
+
+    function updateRecordingControlsUI() {
+      const prompt = PROMPTS[appState.currentPromptIndex];
+      if (!prompt) return;
+      const resp = appState.responses[prompt.id];
+      const hasContent = resp.transcript.trim().length > 0 || resp.hasAudio || resp.durationSec > 0;
+
+      const chip = document.getElementById(`recording-status-chip`);
+      if (chip) {
+        if (isRecording) {
+          chip.dataset.status = `alert`;
+          chip.textContent = isAddingRecording ? `Appending (+Add)…` : `Recording Live…`;
+        } else if (hasContent) {
+          chip.dataset.status = `ok`;
+          chip.textContent = `Recorded — Verify or Advance`;
+        } else {
+          chip.dataset.status = `neutral`;
+          chip.textContent = `Ready to Record`;
+        }
+      }
+
+      const btnBegin = document.getElementById(`btn-begin-rec`);
+      const btnStop = document.getElementById(`btn-stop-rec`);
+      const btnListen = document.getElementById(`btn-listen-rec`);
+      const btnAdd = document.getElementById(`btn-add-rec`);
+      const lblAdd = document.getElementById(`add-rec-label`);
+      const btnRe = document.getElementById(`btn-rerecord`);
+      const lblRe = document.getElementById(`rerecord-label`);
+
+      if (btnBegin) btnBegin.disabled = isRecording || hasContent;
+      if (btnStop) btnStop.disabled = !isRecording;
+      if (btnListen) btnListen.disabled = isRecording || (!audioUrlsByPrompt[prompt.id] && !resp.transcript.trim());
+
+      if (btnAdd) btnAdd.disabled = isRecording || !hasContent || resp.addUsed || resp.durationSec >= MAX_RECORD_SECONDS;
+      if (lblAdd) lblAdd.textContent = resp.addUsed ? `+ Add (Used 1/1)` : `+ Add (1 left)`;
+
+      if (btnRe) btnRe.disabled = isRecording || !hasContent || resp.rerecordUsed;
+      if (lblRe) lblRe.textContent = resp.rerecordUsed ? `Re-Record (Used 1/1)` : `Re-Record (1 left)`;
+
+      updateNextButtonState();
+    }
+
+    function updateNextButtonState() {
+      const prompt = PROMPTS[appState.currentPromptIndex];
+      const btnNext = document.getElementById(`btn-next-prompt`);
+      if (!prompt || !btnNext) return;
+      const resp = appState.responses[prompt.id];
+      const hasSubstantiveCapture = resp.transcript.trim().length > 0 || resp.hasAudio;
+      btnNext.disabled = isRecording || !hasSubstantiveCapture;
+    }
+
+    function advancePrompt() {
+      if (isRecording) return;
+      stopPromptAudio();
+
+      if (appState.currentPromptIndex < PROMPTS.length - 1) {
+        appState.currentPromptIndex += 1;
+        committedTranscript = ``;
+        interimTranscript = ``;
+        persistState();
+        renderAll();
+      } else {
+        // Compute rubric evaluation & move to Score Report
+        appState.evaluationReport = evaluateAssessment(appState.responses);
+        appState.stage = `report`;
+        persistState();
+        renderAll();
+      }
+    }
+
+    /* =======================================================================
+       RUBRIC EVALUATION ENGINE (3-STEP STAMP RATING & ACTFL 1–8)
+       ======================================================================= */
+    function tokenizeSpanish(text) {
+      const cleaned = (text || ``)
+        .toLowerCase()
+        .replace(/[^a-záéíóúüñ\s]/gi, ` `)
+        .trim();
+      if (!cleaned) return [];
+      return cleaned.split(/\s+/).filter(Boolean);
+    }
+
+    function splitSentences(text) {
+      return (text || ``)
+        .split(/[.!?]+/)
+        .map(function (s) { return s.trim(); })
+        .filter(function (s) { return s.length > 0; });
+    }
+
+    function evaluateSinglePrompt(promptMeta, responseObj) {
+      const rawText = (responseObj.transcript || ``).trim();
+      const words = tokenizeSpanish(rawText);
+      const wordCount = words.length;
+      const sentences = splitSentences(rawText);
+      const sentenceCount = Math.max(sentences.length, wordCount > 0 ? 1 : 0);
+
+      // Spanish lexical cues & English detection
+      const spanishMarkers = new Set([
+        `el`, `la`, `los`, `las`, `un`, `una`, `unos`, `unas`, `de`, `del`, `al`,
+        `en`, `con`, `por`, `para`, `y`, `o`, `pero`, `porque`, `que`, `es`, `son`,
+        `soy`, `estoy`, `está`, `tengo`, `tiene`, `fui`, `fue`, `hice`, `hizo`,
+        `me`, `te`, `se`, `nos`, `mi`, `mis`, `tu`, `su`, `sus`, `muy`, `más`,
+        `también`, `además`, `después`, `primero`, `cuando`, `siempre`, `nunca`,
+        `mucho`, `poco`, `todo`, `todos`, `sobre`, `entre`, `sin`, `como`, `donde`,
+        `hola`, `casa`, `familia`, `escuela`, `amigos`, `tiempo`, `día`, `vida`
+      ]);
+
+      const englishOnlyMarkers = new Set([
+        `the`, `and`, `because`, `with`, `from`, `that`, `this`, `they`, `have`,
+        `would`, `could`, `should`, `about`, `yesterday`, `today`, `tomorrow`,
+        `school`, `family`, `friends`, `very`, `always`, `never`, `want`, `like`
+      ]);
+
+      const profanityMarkers = [`idiota`, `estupido`, `estúpido`, `mierda`, `puta`, `fuck`, `shit`];
+
+      let esHits = 0;
+      let enHits = 0;
+      let hasProfanity = false;
+      const uniqueWords = new Set();
+
+      words.forEach(function (w) {
+        uniqueWords.add(w);
+        if (spanishMarkers.has(w)) esHits += 1;
+        if (englishOnlyMarkers.has(w)) enHits += 1;
+        if (profanityMarkers.indexOf(w) !== -1) hasProfanity = true;
+      });
+
+      // Step 1: Ratability Check
+      let ratable = true;
+      let ratabilityReason = `Ratable — On-topic response in target language (Spanish).`;
+
+      if (hasProfanity) {
+        ratable = false;
+        ratabilityReason = `Zero (0) — Inappropriate or profane language detected per STAMP rules.`;
+      } else if (wordCount === 0 && responseObj.hasAudio) {
+        // Audio recorded without STT transcript
+        return {
+          promptId: promptMeta.id,
+          title: promptMeta.title,
+          ratable: false,
+          isNR: true,
+          ratabilityReason: `Transcript Needed — Audio recorded (${formatTimeMMSS(responseObj.durationSec)}), but no speech transcript was captured. Enter or clarify your spoken response to compute automated rubric scoring.`,
+          level: 0,
+          levelName: `Not Ratable (No Transcript)`,
+          textType: `Unverified`,
+          languageControl: `N/A`,
+          wordCount: 0,
+          sentenceCount: 0,
+          connectorsCount: 0,
+          timeFrames: [],
+          strengths: [`Audio recording captured successfully.`],
+          nextSteps: [`Review or transcribe your spoken Spanish response so the rubric analyzer can score Text Type and Language Control.`]
+        };
+      } else if (wordCount <= 1) {
+        ratable = false;
+        ratabilityReason = `Zero (0) — Insufficient target-language production (fewer than 2 Spanish words).`;
+      } else if (enHits > esHits && enHits >= 3) {
+        ratable = false;
+        ratabilityReason = `Zero (0) — Predominantly non-target language (English) detected.`;
+      }
+
+      if (!ratable) {
+        return {
+          promptId: promptMeta.id,
+          title: promptMeta.title,
+          ratable: false,
+          isNR: false,
+          ratabilityReason: ratabilityReason,
+          level: 0,
+          levelName: `Zero (0)`,
+          textType: `Insufficient / Non-Ratable`,
+          languageControl: `Low`,
+          wordCount: wordCount,
+          sentenceCount: sentenceCount,
+          connectorsCount: 0,
+          timeFrames: [],
+          strengths: [],
+          nextSteps: [`Speak only in Spanish and produce full sentences addressing every question in the prompt.`]
+        };
+      }
+
+      // Linguistic feature extraction for Step 2 & Step 3
+      const basicConnectors = [`y`, `o`, `pero`, `también`, `después`, `primero`, `luego`, `entonces`, `porque`];
+      const intermediateConnectors = [`además`, `cuando`, `mientras`, `aunque`, `sin embargo`, `por eso`, `antes de`, `donde`, `sino`];
+      const advancedConnectors = [`por lo tanto`, `en cambio`, `a pesar de`, `no solo`, `sino también`, `en primer lugar`, `finalmente`, `actualmente`, `lo cual`, `para abordar`, `si implementáramos`, `si hiciéramos`];
+
+      const lowerText = ` ` + rawText.toLowerCase() + ` `;
+      let basicConnHits = 0;
+      let intConnHits = 0;
+      let advConnHits = 0;
+
+      basicConnectors.forEach(function (c) {
+        if (lowerText.includes(` ` + c + ` `) || lowerText.includes(` ` + c + `,`)) basicConnHits += 1;
+      });
+      intermediateConnectors.forEach(function (c) {
+        if (lowerText.includes(` ` + c + ` `) || lowerText.includes(` ` + c + `,`)) intConnHits += 1;
+      });
+      advancedConnectors.forEach(function (c) {
+        if (lowerText.includes(c)) advConnHits += 1;
+      });
+
+      const totalConnectors = basicConnHits + intConnHits + advConnHits;
+
+      // Time frame detection (Present, Past, Future/Conditional/Subjunctive)
+      const pastRegex = /\b(fui|fue|fuimos|fueron|tuve|tuvo|tuvimos|hice|hizo|hicimos|estuve|estuvo|estábamos|había|habían|visité|visitamos|probamos|compramos|caminamos|comí|comimos|aprendí|viví|despertó|quedamos|recorrimos|conversamos|compartimos|celebramos|pasado|ayer|anoche|hace\s+\w+|crecí|empezó|[a-záéíóú]+(é|aste|ó|amos|aron|í|iste|ió|imos|ieron|aba|abas|ábamos|aban|ía|ías|íamos|ían))\b/i;
+      const futureCondRegex = /\b(voy a|vamos a|van a|será|serán|tendré|tendrá|haré|haría|podría|propondría|mejoraría|mejoraríamos|construiríamos|estaría|cuidaríamos|implementáramos|hiciéramos|aplicara|pudiera|futuro|mañana|próximo|próxima)\b/i;
+      const subjunctiveComplexRegex = /\b(aunque|para que|es importante que|pienso que|creo que|ojalá|si\s+\w+(ara|iera|áramos|iéramos)|cual|donde|quienes|necesitamos que)\b/i;
+      const presentRegex = /\b(soy|eres|es|somos|son|estoy|estás|está|estamos|tengo|tienes|tiene|tenemos|voy|vas|va|hago|haces|hace|me gusta|vivo|despierto|desayuno|almuerzo|regreso|estudio|trabajo|veo|pienso|prefiero|suelo|existen)\b/i;
+
+      const timeFrames = [];
+      if (presentRegex.test(rawText) || wordCount >= 4) timeFrames.push(`Present`);
+      if (pastRegex.test(rawText)) timeFrames.push(`Past`);
+      if (futureCondRegex.test(rawText)) timeFrames.push(`Future / Conditional`);
+
+      const hasSubjunctiveOrComplex = subjunctiveComplexRegex.test(rawText);
+      const ttr = wordCount > 0 ? uniqueWords.size / wordCount : 0;
+      const avgWordsPerSentence = sentenceCount > 0 ? wordCount / sentenceCount : wordCount;
+
+      // Step 2: Text Type Classification (Levels 1–8)
+      let level = 1;
+      if (wordCount < 10 && sentenceCount <= 1) {
+        level = 1; // Novice Low: isolated words
+      } else if (wordCount < 18 && avgWordsPerSentence < 6 && totalConnectors === 0) {
+        level = 2; // Novice Mid: phrases / basic SV pairs
+      } else if (wordCount < 32 || (sentenceCount <= 3 && intConnHits === 0 && advConnHits === 0 && timeFrames.length <= 1 && avgWordsPerSentence < 9)) {
+        level = 3; // Novice High: simple sentences / formulaic frames
+      } else if (wordCount < 48 || (totalConnectors <= 1 && intConnHits === 0 && advConnHits === 0)) {
+        level = 4; // Intermediate Low: strings of sentences
+      } else if (wordCount < 75 || (advConnHits === 0 && timeFrames.length <= 2 && !(intConnHits >= 2 && hasSubjunctiveOrComplex))) {
+        level = 5; // Intermediate Mid: connected sentences
+      } else if (wordCount < 95 || (timeFrames.length < 2 && advConnHits === 0) || !hasSubjunctiveOrComplex) {
+        level = 6; // Intermediate High: pre-paragraph language
+      } else if (wordCount < 125 || advConnHits < 2) {
+        level = 7; // Advanced Low: paragraph-length cohesive discourse
+      } else {
+        level = 8; // Advanced Mid: extended paragraph & lexical density
+      }
+
+      // Guardrail adjustments for very high linguistic density even if concise
+      if (level === 5 && wordCount >= 65 && intConnHits >= 2 && timeFrames.length >= 2 && hasSubjunctiveOrComplex) {
+        level = 6;
+      }
+      if (level === 6 && wordCount >= 88 && timeFrames.length >= 2 && (advConnHits >= 1 || ttr >= 0.72) && hasSubjunctiveOrComplex) {
+        level = 7;
+      }
+
+      const rubricEntry = RUBRIC_LEVELS[level - 1];
+
+      // Step 3: Language Control (High / Average / Low)
+      let controlScore = 0;
+      if (ttr >= 0.68) controlScore += 2;
+      else if (ttr >= 0.55) controlScore += 1;
+
+      if (totalConnectors >= 3) controlScore += 2;
+      else if (totalConnectors >= 1) controlScore += 1;
+
+      if (timeFrames.length >= 2) controlScore += 2;
+      if (hasSubjunctiveOrComplex) controlScore += 1;
+      if (/[áéíóúñ¿¡]/i.test(rawText)) controlScore += 1;
+
+      let languageControl = `Low`;
+      if (controlScore >= 6) languageControl = `High`;
+      else if (controlScore >= 3) languageControl = `Average`;
+
+      // Construct actionable strengths & next steps
+      const strengths = [];
+      const nextSteps = [];
+
+      if (wordCount >= 45) strengths.push(`Sustained output (${wordCount} words across ${sentenceCount} sentence${sentenceCount === 1 ? `` : `s`}).`);
+      else strengths.push(`Clear attempt addressing the prompt (${wordCount} words).`);
+
+      if (totalConnectors >= 2) strengths.push(`Effective linking strategies (${totalConnectors} transition/connector cues detected).`);
+      if (timeFrames.length >= 2) strengths.push(`Multi-time-frame control demonstrated (${timeFrames.join(` + `)}).`);
+      if (hasSubjunctiveOrComplex) strengths.push(`Complex clause structures (subordination/hypothetical framing) present.`);
+
+      if (level < 5) {
+        nextSteps.push(`Link independent sentences into grouped ideas using connectors like "porque", "además", "primero", and "sin embargo" to reach Level 5 (Intermediate Mid).`);
+        if (timeFrames.length < 2) {
+          nextSteps.push(`Practice narrating in the past (preterite/imperfect) or future ("voy a / podría") rather than staying only in simple present.`);
+        }
+      } else if (level === 5) {
+        nextSteps.push(`To reach Level 6 (Intermediate High), weave in varied transitions ("sin embargo", "a pesar de", "por lo tanto") and switch cleanly between past, present, and future frames.`);
+      } else if (level === 6) {
+        nextSteps.push(`To solidify Level 7 (Advanced Low), develop full cohesive paragraphs with more specialized vocabulary and hypothetical/subjunctive clauses ("si implementáramos...", "es fundamental que...").`);
+      } else {
+        nextSteps.push(`Maintain this paragraph-level flow while adding idiomatic nuance and abstract cultural/societal perspectives.`);
+      }
+
+      return {
+        promptId: promptMeta.id,
+        title: promptMeta.title,
+        ratable: true,
+        isNR: false,
+        ratabilityReason: ratabilityReason,
+        level: level,
+        levelName: rubricEntry.name,
+        textType: rubricEntry.textType,
+        languageControl: languageControl,
+        wordCount: wordCount,
+        sentenceCount: sentenceCount,
+        connectorsCount: totalConnectors,
+        timeFrames: timeFrames,
+        strengths: strengths,
+        nextSteps: nextSteps
+      };
+    }
+
+    function evaluateAssessment(responsesObj) {
+      const scoredPrompts = PROMPTS.filter(function (p) { return !p.isPractice; });
+      const promptResults = scoredPrompts.map(function (p) {
+        return evaluateSinglePrompt(p, responsesObj[p.id]);
+      });
+
+      const ratableLevels = promptResults.map(function (r) { return r.level; });
+      const validResults = promptResults.filter(function (r) { return r.ratable && r.level > 0; });
+
+      let overallLevel = 0;
+      if (validResults.length === 0) {
+        overallLevel = 1;
+      } else {
+        // STAMP holistic floor/median-weighted synthesis: a Zero drags score down; otherwise weighted toward sustained performance
+        const sorted = ratableLevels.slice().sort(function (a, b) { return a - b; });
+        const hasZero = sorted.some(function (lv) { return lv === 0; });
+        if (hasZero) {
+          overallLevel = Math.max(1, Math.floor((sorted[0] + sorted[1] + sorted[2]) / 3));
+        } else {
+          // Highest consistently supported level (median-anchored with boost if two prompts exceed)
+          const sum = sorted[0] + sorted[1] + sorted[2];
+          const avg = sum / 3;
+          overallLevel = Math.max(1, Math.min(8, Math.round(avg)));
+        }
+      }
+
+      const overallEntry = RUBRIC_LEVELS[overallLevel - 1];
+      const allTimeFrames = new Set();
+      let totalWords = 0;
+      const controlRanks = { Low: 1, Average: 2, High: 3 };
+      let controlSum = 0;
+
+      promptResults.forEach(function (r) {
+        totalWords += r.wordCount;
+        controlSum += (controlRanks[r.languageControl] || 1);
+        r.timeFrames.forEach(function (tf) { allTimeFrames.add(tf); });
+      });
+
+      const avgControl = controlSum / promptResults.length;
+      const overallControl = avgControl >= 2.4 ? `High` : (avgControl >= 1.6 ? `Average` : `Low`);
+      const metSealTarget = overallLevel >= 5;
+      const metWorkingFluency = overallLevel >= 7;
+
+      const recommendations = [];
+      if (!metSealTarget) {
+        recommendations.push(`Your current rating is ${overallLevel} (${overallEntry.name}). Aim to consistently produce Connected Sentences (Level 5 — Intermediate Mid) across all three prompts to qualify for Functional Fluency.`);
+        recommendations.push(`Combine short simple sentences with causal and temporal connectors ("porque", "después", "además", "sin embargo") so ideas build sequentially.`);
+        recommendations.push(`Ensure every prompt includes concrete details and at least two time frames when appropriate (e.g., past narration in Prompt 2 and future/conditional proposals in Prompt 3).`);
+      } else if (!metWorkingFluency) {
+        recommendations.push(`You met the Intermediate Mid (Level 5+) Functional Fluency goal used for State & Global Seals of Biliteracy.`);
+        recommendations.push(`To advance toward Level 7 (Advanced Low — Working Fluency), organize responses into full cohesive paragraphs with smooth transitions across past, present, and future/conditional frames.`);
+        recommendations.push(`Replace high-frequency general words ("bueno", "cosa", "hacer") with precise topic vocabulary and complex clauses ("lo cual", "a pesar de que", "si aplicáramos").`);
+      } else {
+        recommendations.push(`You demonstrated Advanced-level paragraph discourse (Level ${overallLevel}), exceeding both Functional Fluency (Level 5) and Working Fluency (Level 7) benchmarks.`);
+        recommendations.push(`Continue refining idiomatic precision, subjunctive nuance, and specialized vocabulary across civic, historical, and analytical themes.`);
+      }
+
+      return {
+        overallLevel: overallLevel,
+        overallName: overallEntry.name,
+        overallTextType: overallEntry.textType,
+        overallSummary: overallEntry.summary,
+        overallControl: overallControl,
+        metSealTarget: metSealTarget,
+        metWorkingFluency: metWorkingFluency,
+        timeFramesList: Array.from(allTimeFrames),
+        totalWords: totalWords,
+        promptResults: promptResults,
+        recommendations: recommendations,
+        evaluatedAt: new Date().toISOString()
+      };
+    }
+
+    /* =======================================================================
+       RENDERING VIEWS
+       ======================================================================= */
+    function renderAll() {
+      renderHeaderChips();
+      renderStepper();
+
+      const vSetup = document.getElementById(`view-setup`);
+      const vAssess = document.getElementById(`view-assessment`);
+      const vReport = document.getElementById(`view-report`);
+
+      if (vSetup) vSetup.classList.toggle(`hidden`, appState.stage !== `setup`);
+      if (vAssess) vAssess.classList.toggle(`hidden`, appState.stage !== `assessment`);
+      if (vReport) vReport.classList.toggle(`hidden`, appState.stage !== `report`);
+
+      if (appState.stage === `setup`) renderSetupView();
+      else if (appState.stage === `assessment`) renderAssessmentView();
+      else if (appState.stage === `report`) renderReportView();
+
+      if (typeof lucide !== `undefined` && lucide.createIcons) {
+        lucide.createIcons();
+      }
+    }
+
+    function renderHeaderChips() {
+      const chip = document.getElementById(`header-mode-chip`);
+      if (!chip) return;
+      if (appState.mode === `mic`) {
+        chip.dataset.status = `info`;
+        chip.textContent = `Mode: Live Microphone`;
+      } else {
+        chip.dataset.status = `warn`;
+        chip.textContent = `Mode: Simulated Transcript`;
+      }
+    }
+
+    function renderStepper() {
+      const stages = [
+        { id: `step-nav-1`, active: appState.stage === `setup`, done: appState.stage !== `setup` },
+        { id: `step-nav-2`, active: appState.stage === `assessment` && appState.currentPromptIndex === 0, done: (appState.stage === `assessment` && appState.currentPromptIndex > 0) || appState.stage === `report` },
+        { id: `step-nav-3`, active: appState.stage === `assessment` && appState.currentPromptIndex > 0, done: appState.stage === `report` },
+        { id: `step-nav-4`, active: appState.stage === `report`, done: false }
+      ];
+      stages.forEach(function (st) {
+        const el = document.getElementById(st.id);
+        if (!el) return;
+        el.dataset.state = st.active ? `active` : (st.done ? `done` : `pending`);
+      });
+    }
+
+    function renderSetupView() {
+      const btnMic = document.getElementById(`mode-btn-mic`);
+      const btnSim = document.getElementById(`mode-btn-sim`);
+      const micPanel = document.getElementById(`mic-setup-panel`);
+      const simPanel = document.getElementById(`sim-setup-panel`);
+      const rulesBox = document.getElementById(`rules-agree`);
+      const btnStart = document.getElementById(`btn-start-practice`);
+
+      if (btnMic) btnMic.setAttribute(`aria-pressed`, appState.mode === `mic` ? `true` : `false`);
+      if (btnSim) btnSim.setAttribute(`aria-pressed`, appState.mode === `simulated` ? `true` : `false`);
+      if (micPanel) micPanel.classList.toggle(`hidden`, appState.mode !== `mic`);
+      if (simPanel) simPanel.classList.toggle(`hidden`, appState.mode !== `simulated`);
+      if (rulesBox) rulesBox.checked = appState.rulesAgreed;
+      if (btnStart) btnStart.disabled = !appState.rulesAgreed;
+      updateVoiceMetaUI();
+    }
+
+    function renderAssessmentView() {
+      const prompt = PROMPTS[appState.currentPromptIndex];
+      if (!prompt) return;
+      const resp = appState.responses[prompt.id];
+
+      const badgeEl = document.getElementById(`prompt-badge`);
+      const targetEl = document.getElementById(`prompt-target-chip`);
+      const titleEl = document.getElementById(`prompt-stage-title`);
+      const noteEl = document.getElementById(`prompt-english-note`);
+      const ctxEl = document.getElementById(`prompt-context-es`);
+      const qEl = document.getElementById(`prompt-question-es`);
+      const nextLbl = document.getElementById(`next-prompt-label`);
+      const meterWrap = document.getElementById(`live-meter-wrapper`);
+      const ta = document.getElementById(`response-transcript`);
+      const audioBox = document.getElementById(`audio-playback-box`);
+      const player = document.getElementById(`recorded-audio-player`);
+      const transLabel = document.getElementById(`transcript-label`);
+      const transHelper = document.getElementById(`transcript-helper-note`);
+      const feedbackEl = document.getElementById(`prompt-audio-feedback`);
+
+      if (badgeEl) {
+        badgeEl.textContent = prompt.badge;
+        badgeEl.dataset.status = prompt.isPractice ? `warn` : `info`;
+      }
+      if (targetEl) targetEl.textContent = prompt.targetLabel;
+      if (titleEl) titleEl.textContent = prompt.title;
+      if (noteEl) noteEl.textContent = prompt.englishNote;
+      if (ctxEl) ctxEl.textContent = prompt.contextEs;
+      if (qEl) qEl.textContent = prompt.questionEs;
+      if (feedbackEl) feedbackEl.textContent = ``;
+
+      if (nextLbl) {
+        if (appState.currentPromptIndex === 0) nextLbl.textContent = `Finish Practice & Start Prompt 1`;
+        else if (appState.currentPromptIndex < PROMPTS.length - 1) nextLbl.textContent = `Next: Prompt ${appState.currentPromptIndex + 1} of 3`;
+        else nextLbl.textContent = `Submit & View ACTFL Score Report`;
+      }
+
+      if (meterWrap) meterWrap.classList.toggle(`hidden`, appState.mode !== `mic`);
+      if (transLabel) {
+        transLabel.textContent = appState.mode === `mic`
+          ? `Captured Spanish Speech Transcript`
+          : `Spoken Response Transcript (Simulated Mode)`;
+      }
+      if (transHelper) {
+        transHelper.textContent = appState.mode === `mic`
+          ? `Speech recognition transcribes as you speak. After stopping, you may fix misheard words before advancing.`
+          : `Click Begin Recording to start the 3:00 timer and speak/type your spontaneous Spanish response below, then click Stop Recording.`;
+      }
+
+      if (ta) ta.value = resp.transcript || ``;
+
+      if (audioBox && player) {
+        if (appState.mode === `mic` && audioUrlsByPrompt[prompt.id]) {
+          player.src = audioUrlsByPrompt[prompt.id];
+          audioBox.classList.remove(`hidden`);
+        } else {
+          audioBox.classList.add(`hidden`);
+        }
+      }
+
+      updatePromptAudioUI();
+      updateTimerUI(resp.durationSec, isRecording);
+      updateWordCount(resp.transcript || ``);
+      updateRecordingControlsUI();
+    }
+
+    function renderReportView() {
+      const report = appState.evaluationReport || evaluateAssessment(appState.responses);
+      appState.evaluationReport = report;
+
+      const verdictCard = document.getElementById(`report-verdict-card`);
+      const sealChip = document.getElementById(`report-seal-chip`);
+      const headingEl = document.getElementById(`report-heading`);
+      const summaryEl = document.getElementById(`report-verdict-summary`);
+
+      if (verdictCard) verdictCard.dataset.status = report.metSealTarget ? `ok` : `warn`;
+      if (sealChip) {
+        sealChip.dataset.status = report.metSealTarget ? `ok` : `warn`;
+        sealChip.textContent = report.metWorkingFluency
+          ? `Working Fluency Benchmark Exceeded (Level 7+)`
+          : (report.metSealTarget
+              ? `Seal of Biliteracy Target Met (Intermediate Mid • Level 5+)`
+              : `Approaching Intermediate Mid (Level 5) Goal`);
+      }
+      if (headingEl) {
+        headingEl.textContent = `Overall Speaking Rating: Level ${report.overallLevel} — ${report.overallName}`;
+      }
+      if (summaryEl) {
+        summaryEl.textContent = report.metSealTarget
+          ? `Your sustained Spanish speaking performance demonstrates ${report.overallTextType} (${report.overallName}), meeting the Intermediate Mid Functional Fluency benchmark.`
+          : `Your current speaking performance centers at Level ${report.overallLevel} (${report.overallName} — ${report.overallTextType}). Focus on connecting ideas across prompts to cross the Level 5 Intermediate Mid Functional Fluency threshold.`;
+      }
+
+      const kpiCard = document.getElementById(`kpi-level-card`);
+      const kpiLv = document.getElementById(`kpi-overall-level`);
+      const kpiSub = document.getElementById(`kpi-overall-sub`);
+      const kpiTT = document.getElementById(`kpi-text-type`);
+      const kpiCtrl = document.getElementById(`kpi-lang-control`);
+      const kpiTF = document.getElementById(`kpi-timeframes`);
+      const kpiWords = document.getElementById(`kpi-words-total`);
+
+      if (kpiCard) kpiCard.dataset.status = report.metSealTarget ? `ok` : `warn`;
+      if (kpiLv) kpiLv.textContent = `Level ${report.overallLevel} / 8`;
+      if (kpiSub) kpiSub.textContent = report.overallName;
+      if (kpiTT) kpiTT.textContent = report.overallTextType;
+      if (kpiCtrl) kpiCtrl.textContent = report.overallControl;
+      if (kpiTF) kpiTF.textContent = report.timeFramesList.length ? report.timeFramesList.join(`, `) : `None detected`;
+      if (kpiWords) kpiWords.textContent = `${report.totalWords} total Spanish words across 3 prompts`;
+
+      renderScaleChart(report);
+      renderPerPromptReports(report);
+      renderRecommendations(report);
+      renderRubricReferenceTable(report.overallLevel);
+    }
+
+    function renderScaleChart(report) {
+      const container = document.getElementById(`scale-chart-container`);
+      if (!container) return;
+
+      const width = 760;
+      const height = 215;
+      const padL = 48;
+      const padR = 36;
+      const plotW = width - padL - padR;
+      const stepW = plotW / 7;
+
+      function xForLevel(lv) {
+        const clamped = Math.max(1, Math.min(8, lv));
+        return padL + (clamped - 1) * stepW;
+      }
+
+      const bandX1 = xForLevel(5) - stepW * 0.25;
+      const bandW = (xForLevel(8) + stepW * 0.25) - bandX1;
+      const xLevel5 = xForLevel(5);
+      const xLevel7 = xForLevel(7);
+
+      let svg = `<svg viewBox="0 0 ${width} ${height}" style="width:100%; height:auto; min-width:560px; display:block;" role="img" aria-label="ACTFL STAMP Speaking Levels 1 to 8 with Intermediate Mid Seal of Biliteracy Target Band">`;
+      // Target reference range band (Levels 5-8)
+      svg += `<rect x="${bandX1}" y="28" width="${bandW}" height="122" rx="8" style="fill:var(--tertiary); fill-opacity:0.12;" />`;
+      svg += `<text x="${bandX1 + 10}" y="46" style="font-family:var(--font-label); font-size:11px; font-weight:700; fill:var(--secondary);">Seal of Biliteracy Target Band (Level 5+ Functional Fluency)</text>`;
+
+      // Dashed threshold lines for L5 and L7
+      svg += `<line x1="${xLevel5}" y1="54" x2="${xLevel5}" y2="150" style="stroke:var(--tertiary); stroke-width:1.5; stroke-dasharray:4 4;" />`;
+      svg += `<line x1="${xLevel7}" y1="54" x2="${xLevel7}" y2="150" style="stroke:var(--primary); stroke-width:1.5; stroke-dasharray:4 4;" />`;
+      svg += `<text x="${xLevel7 + 6}" y="68" style="font-family:var(--font-label); font-size:10.5px; font-weight:600; fill:var(--on-primary-container);">L7 Working Fluency</text>`;
+
+      // Horizontal axis track
+      svg += `<line x1="${padL}" y1="115" x2="${width - padR}" y2="115" style="stroke:var(--outline-variant); stroke-width:3; stroke-linecap:round;" />`;
+
+      // Ticks 1..8
+      RUBRIC_LEVELS.forEach(function (r) {
+        const cx = xForLevel(r.level);
+        svg += `<circle cx="${cx}" cy="115" r="5" style="fill:var(--background); stroke:var(--outline); stroke-width:2;" />`;
+        svg += `<text x="${cx}" y="142" text-anchor="middle" style="font-family:var(--font-mono); font-size:11px; font-weight:600; fill:var(--on-surface);">L${r.level}</text>`;
+        const shortName = r.name.replace(`Novice `, `Nov `).replace(`Intermediate `, `Int `).replace(`Advanced `, `Adv `);
+        svg += `<text x="${cx}" y="158" text-anchor="middle" style="font-family:var(--font-label); font-size:10px; fill:var(--on-surface-variant);">${shortName}</text>`;
+      });
+
+      // Individual prompt markers (small dots above track)
+      report.promptResults.forEach(function (pr, idx) {
+        if (pr.level > 0) {
+          const px = xForLevel(pr.level);
+          const py = 86 + (idx % 2) * 12;
+          svg += `<circle cx="${px}" cy="${py}" r="5" style="fill:var(--data-4);" />`;
+          svg += `<text x="${px}" y="${py - 7}" text-anchor="middle" style="font-family:var(--font-mono); font-size:9.5px; font-weight:600; fill:var(--data-4);">P${idx + 1}</text>`;
+        }
+      });
+
+      // Overall score focal marker
+      const ox = xForLevel(report.overallLevel);
+      svg += `<circle cx="${ox}" cy="115" r="10" style="fill:${report.metSealTarget ? `var(--tertiary)` : `var(--primary)`}; stroke:var(--background); stroke-width:3;" />`;
+      svg += `<text x="${ox}" y="190" text-anchor="middle" style="font-family:var(--font-headline); font-size:12px; font-weight:800; fill:${report.metSealTarget ? `var(--secondary)` : `var(--on-primary-container)`};">Overall: Level ${report.overallLevel} (${report.overallName})</text>`;
+
+      svg += `</svg>`;
+      container.innerHTML = svg;
+    }
+
+    function renderPerPromptReports(report) {
+      const wrap = document.getElementById(`per-prompt-reports`);
+      if (!wrap) return;
+      wrap.innerHTML = ``;
+
+      report.promptResults.forEach(function (pr, idx) {
+        const card = document.createElement(`div`);
+        card.className = `card status-card prompt-eval-card`;
+        card.dataset.status = !pr.ratable ? `alert` : (pr.level >= 5 ? `ok` : `info`);
+
+        const strengthsHtml = pr.strengths.map(function (s) { return `<li>${escapeHtml(s)}</li>`; }).join(``);
+        const stepsHtml = pr.nextSteps.map(function (s) { return `<li>${escapeHtml(s)}</li>`; }).join(``);
+        const origResp = appState.responses[pr.promptId];
+        const excerpt = origResp && origResp.transcript ? origResp.transcript.trim() : `(No transcript recorded)`;
+
+        card.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+            <div>
+              <p class="kicker" style="margin-bottom:2px;">Prompt ${idx + 1} Evaluation</p>
+              <h3 class="subhead" style="margin:0;">${escapeHtml(pr.title)}</h3>
+            </div>
+            <div class="row-actions">
+              <span class="chip" data-status="${!pr.ratable ? `alert` : (pr.level >= 5 ? `ok` : `info`)}">
+                ${pr.ratable ? `Level ${pr.level} • ${escapeHtml(pr.levelName)}` : escapeHtml(pr.levelName)}
+              </span>
+              <span class="chip" data-status="neutral">Control: ${escapeHtml(pr.languageControl)}</span>
+            </div>
+          </div>
+
+          <div class="eval-metrics-row">
+            <div class="eval-subbox">
+              <div class="kpi-label">Step 1: Ratability</div>
+              <div style="font-size:0.9rem;">${escapeHtml(pr.ratabilityReason)}</div>
+            </div>
+            <div class="eval-subbox">
+              <div class="kpi-label">Step 2: Text Type</div>
+              <div style="font-size:0.95rem; font-weight:700;">${escapeHtml(pr.textType)}</div>
+              <div class="muted" style="font-size:0.82rem;">${pr.wordCount} words • ${pr.sentenceCount} sentences • ${pr.connectorsCount} connectors</div>
+            </div>
+            <div class="eval-subbox">
+              <div class="kpi-label">Step 3: Language Control</div>
+              <div style="font-size:0.95rem; font-weight:700;">${escapeHtml(pr.languageControl)}</div>
+              <div class="muted" style="font-size:0.82rem;">Time frames: ${pr.timeFrames.length ? escapeHtml(pr.timeFrames.join(`, `)) : `None`}</div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap:var(--space-md);">
+            <div>
+              <strong style="font-size:0.88rem; color:var(--secondary);">Observed Strengths</strong>
+              <ul class="rules-list" style="margin:4px 0 0 0; font-size:0.88rem;">${strengthsHtml || `<li>Response submitted for review.</li>`}</ul>
+            </div>
+            <div>
+              <strong style="font-size:0.88rem; color:var(--on-primary-container);">Next-Level Coaching</strong>
+              <ul class="rules-list" style="margin:4px 0 0 0; font-size:0.88rem;">${stepsHtml}</ul>
+            </div>
+          </div>
+
+          <details class="demo-details" style="margin-top:0;">
+            <summary>View Response Transcript (${pr.wordCount} words)</summary>
+            <p lang="es" style="margin:var(--space-sm) 0 0 0; font-size:0.92rem; line-height:1.55;">${escapeHtml(excerpt)}</p>
+          </details>
+        `;
+
+        wrap.appendChild(card);
+      });
+    }
+
+    function renderRecommendations(report) {
+      const list = document.getElementById(`recommendations-list`);
+      if (!list) return;
+      list.innerHTML = report.recommendations.map(function (rec) {
+        return `<li>${escapeHtml(rec)}</li>`;
+      }).join(``);
+    }
+
+    function renderRubricReferenceTable(overallLevel) {
+      const tbody = document.getElementById(`rubric-ref-body`);
+      if (!tbody) return;
+      tbody.innerHTML = RUBRIC_LEVELS.map(function (r) {
+        const isCurrent = r.level === overallLevel;
+        return `
+          <tr data-current="${isCurrent ? `true` : `false`}">
+            <td style="font-family:var(--font-mono); font-weight:600;">${r.level}${r.level === 5 ? ` ★` : ``}</td>
+            <td>
+              <strong>${escapeHtml(r.name)}</strong>
+              ${isCurrent ? `<span class="chip" data-status="ok" style="margin-left:6px;">Your Rating</span>` : ``}
+            </td>
+            <td><strong>${escapeHtml(r.textType)}:</strong> <span class="muted">${escapeHtml(r.summary)}</span></td>
+          </tr>
+        `;
+      }).join(``);
+    }
+
+    /* =======================================================================
+       EXPORTS & UTILITIES
+       ======================================================================= */
+    function escapeHtml(str) {
+      return String(str || ``)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`)
+        .replace(/'/g, `&#39;`);
+    }
+
+    function triggerSafeDownload(content, contentType, filename) {
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: contentType,
+          encoding: `UTF-8`,
+          filename: filename
+        });
+        return;
+      }
+      const blob = new Blob([content], { type: `${contentType};charset=utf-8` });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement(`a`);
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+
+    function exportReportText() {
+      const r = appState.evaluationReport;
+      if (!r) return;
+      const lines = [
+        `SPANISH SPEAKING ASSESSMENT — ACTFL / STAMP 4S STYLE REPORT`,
+        `Evaluated: ${r.evaluatedAt}`,
+        `Overall Rating: Level ${r.overallLevel} (${r.overallName})`,
+        `Primary Text Type: ${r.overallTextType}`,
+        `Language Control: ${r.overallControl}`,
+        `Intermediate Mid (Level 5) Seal Target Met: ${r.metSealTarget ? `YES` : `NOT YET`}`,
+        `Time Frames Used: ${r.timeFramesList.join(`, `) || `None`}`,
+        ``,
+        `--- PROMPT BREAKDOWN ---`
+      ];
+      r.promptResults.forEach(function (pr, i) {
+        lines.push(`Prompt ${i + 1}: ${pr.title}`);
+        lines.push(`  Score: Level ${pr.level} (${pr.levelName}) | Text Type: ${pr.textType} | Control: ${pr.languageControl}`);
+        lines.push(`  Ratability: ${pr.ratabilityReason}`);
+        lines.push(`  Transcript: ${(appState.responses[pr.promptId].transcript || ``).trim()}`);
+        lines.push(``);
+      });
+      lines.push(`--- NEXT STEPS ---`);
+      r.recommendations.forEach(function (rec) { lines.push(`- ${rec}`); });
+      triggerSafeDownload(lines.join(`\n`), `text/plain`, `spanish-speaking-report.txt`);
+    }
+
+    function exportReportCsv() {
+      const r = appState.evaluationReport;
+      if (!r) return;
+      const header = `Prompt,Title,Ratable,Level,ACTFL_Name,Text_Type,Language_Control,Words,Time_Frames\n`;
+      const rows = r.promptResults.map(function (pr, i) {
+        return [
+          `Prompt ${i + 1}`,
+          `"${pr.title.replace(/"/g, `""`)}"`,
+          pr.ratable ? `Yes` : `No`,
+          pr.level,
+          `"${pr.levelName}"`,
+          `"${pr.textType}"`,
+          `"${pr.languageControl}"`,
+          pr.wordCount,
+          `"${pr.timeFrames.join(`; `)}"`
+        ].join(`,`);
+      }).join(`\n`);
+      triggerSafeDownload(header + rows, `text/csv`, `spanish-speaking-scores.csv`);
+    }
+  </script>
+
+
+Displaying Spanish_Speaking_Assessment_(Avant_STAMP_4S_Style).html.
+      <script>
+        (function() {
+          // The root element's background fills the whole page. As in CSS,
+          // the body's background is used when the root element has none.
+          function getPageBackgroundColor() {
+            var docStyle = window.getComputedStyle(document.documentElement);
+            var color = docStyle.backgroundColor;
+            if ((color === 'rgba(0, 0, 0, 0)' || color === 'transparent') &&
+                docStyle.backgroundImage === 'none' && document.body) {
+              color = window.getComputedStyle(document.body).backgroundColor;
+            }
+            return color || '';
+          }
+
+          var lastReportedColor = '';
+          function reportBackgroundColor() {
+            try {
+              var color = getPageBackgroundColor();
+              if (color === lastReportedColor) return;
+              lastReportedColor = color;
+              window.parent.postMessage({
+                type: 'ATARI_CODE_EMBED_BACKGROUND_COLOR',
+                backgroundColor: color
+              }, '*');
+            } catch (e) {}
+          }
+
+          // The page background usually changes through an attribute on html
+          // or body (for example a theme class), a style sheet in head, or the
+          // system color scheme.
+          if (typeof MutationObserver !== 'undefined') {
+            var observer = new MutationObserver(reportBackgroundColor);
+            observer.observe(document.documentElement, {attributes: true});
+            if (document.body) {
+              observer.observe(document.body, {attributes: true});
+            }
+            if (document.head) {
+              observer.observe(document.head, {
+                attributes: true,
+                childList: true,
+                subtree: true,
+                characterData: true
+              });
+            }
+          }
+          var colorSchemeQuery =
+              window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+          if (colorSchemeQuery && colorSchemeQuery.addEventListener) {
+            colorSchemeQuery.addEventListener('change', reportBackgroundColor);
+          }
+          window.addEventListener('load', reportBackgroundColor);
+          window.addEventListener('transitionend', reportBackgroundColor);
+          window.addEventListener('animationend', reportBackgroundColor);
+          reportBackgroundColor();
+        })();
+      </script>
+    </body></html>
