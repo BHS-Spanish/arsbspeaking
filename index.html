@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="vitals">
+  <title>Spanish Speaking Assessment — STAMP 4S Style & ACTFL Evaluation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Figtree:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f1f7f8;
+      --surface-container: #e3f1f3;
+      --surface-container-high: #d5e9ec;
+
+      /* Text */
+      --on-surface: #1b2b33;
+      --on-surface-variant: #46585f;
+
+      /* Rules */
+      --outline: #7b9198;
+      --outline-variant: #d5e3e5;
+
+      /* Accents */
+      --primary: #0f7c8a;
+      --on-primary: #ffffff;
+      --primary-hover: #0b636f;
+      --primary-container: #e3f1f3;
+      --on-primary-container: #0a5560;
+      --secondary: #1d5e3a;
+      --tertiary: #2e7d4f;
+      --error: #b3261e;
+      --on-error: #ffffff;
+
+      /* Semantic */
+      --positive: #2e7d4f;
+      --warning: #b86e00;
+      --focus: #0f7c8a;
+
+      /* Data series */
+      --data-1: #0f7c8a;
+      --data-2: #2e7d4f;
+      --data-3: #b86e00;
+      --data-4: #5c5fb0;
+      --data-context: #b8c7ca;
+
+      /* Fonts */
+      --font-headline: 'Figtree', sans-serif;
+      --font-body: 'Atkinson Hyperlegible', sans-serif;
+      --font-label: 'Figtree', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.625rem;
+      --rounded-lg: 0.875rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --top-bar: 6px solid var(--primary);
+      --status-bar-width: 4px;
+      --card-border: 1px solid var(--outline-variant);
+      --card-lift: 0 1px 2px rgb(27 43 51 / 0.05), 0 6px 16px rgb(27 43 51 / 0.05);
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.95rem, 0.92rem + 0.15vw, 1.03125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      color: var(--on-surface);
+      background: var(--surface-container-low);
+      border-top: var(--top-bar);
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header & Stepper */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--on-primary-container);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      letter-spacing: -0.015em;
+      line-height: 1.08;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .lede {
+      font-size: 1.05em;
+      line-height: 1.55;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: var(--space-sm) 0 0 0;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Stage Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-sm);
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+    }
+
+    .step-item[data-state="active"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .step-item[data-state="done"] {
+      background: color-mix(in srgb, var(--tertiary) 12%, var(--background));
+      color: var(--secondary);
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: var(--rounded-full);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      flex-shrink: 0;
+    }
+
+    .step-item[data-state="active"] .step-num {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .step-item[data-state="done"] .step-num {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    /* Cards & Vitals Status Treatments */
+    .card {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      box-shadow: var(--card-lift);
+    }
+
+    .status-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-left: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+    .status-card[data-status="ok"] { border-left-color: var(--tertiary); }
+    .status-card[data-status="alert"] {
+      border-left-color: var(--error);
+      background: color-mix(in srgb, var(--error) 4%, var(--background));
+    }
+    .status-card[data-status="warn"] {
+      border-left-color: var(--warning);
+      background: color-mix(in srgb, var(--warning) 4%, var(--background));
+    }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+      margin: 0 0 var(--space-sm) 0;
+    }
+
+    .muted {
+      color: var(--on-surface-variant);
+    }
+
+    /* Reassurance Chips */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: color-mix(in srgb, var(--tertiary) 14%, var(--background));
+      color: var(--secondary);
+      white-space: nowrap;
+    }
+    .chip[data-status="info"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .chip[data-status="alert"] {
+      background: color-mix(in srgb, var(--error) 12%, var(--background));
+      color: var(--error);
+    }
+    .chip[data-status="warn"] {
+      background: color-mix(in srgb, var(--warning) 14%, var(--background));
+      color: var(--on-surface);
+    }
+    .chip[data-status="neutral"] {
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: 0.625rem 1.125rem;
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      line-height: 1.2;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+      text-decoration: none;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-container-low); }
+
+    .btn-subtle {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+    }
+    .btn-subtle:hover:not(:disabled) { background: var(--surface-container); }
+
+    .btn-danger {
+      background: var(--error);
+      color: var(--on-error);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--error) 88%, var(--on-surface));
+    }
+
+    .btn-success {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .btn-success:hover:not(:disabled) {
+      background: var(--secondary);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 0.375rem 0.75rem;
+      font-size: 0.85rem;
+    }
+
+    /* Form Controls */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--on-surface);
+    }
+
+    .select-input, .text-input, .textarea-input {
+      width: 100%;
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: 0.625rem 0.875rem;
+      color: var(--on-surface);
+      transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .select-input {
+      padding-right: 2.25rem;
+      min-height: 44px;
+    }
+
+    .select-input:focus, .text-input:focus, .textarea-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+    }
+
+    .textarea-input {
+      min-height: 140px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    /* Layout Grids */
+    .two-col-setup {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .workstation-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: flex-end;
+    }
+    .form-row > .field { flex: 1 1 220px; }
+
+    /* Mode Selector Segmented Toggle */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .mode-option {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-xs);
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      text-align: left;
+      cursor: pointer;
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .mode-option[aria-pressed="true"] {
+      background: var(--primary-container);
+      box-shadow: inset 0 0 0 2px var(--primary);
+    }
+
+    .mode-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+    }
+
+    .mode-desc {
+      font-size: 0.82rem;
+      color: var(--on-surface-variant);
+      line-height: 1.35;
+    }
+
+    /* Live Mic Level Meter */
+    .meter-box {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .meter-bars {
+      display: grid;
+      grid-template-columns: repeat(20, minmax(0, 1fr));
+      gap: 4px;
+      height: 28px;
+      align-items: end;
+    }
+
+    .meter-bar {
+      height: 100%;
+      border-radius: 3px;
+      background: var(--data-context);
+      transform-origin: bottom;
+      transform: scaleY(0.18);
+      transition: transform 60ms linear, background-color 90ms linear;
+    }
+
+    .meter-bar.active-low { background: var(--primary); }
+    .meter-bar.active-mid { background: var(--tertiary); }
+    .meter-bar.active-high { background: var(--warning); }
+
+    /* Timer & Progress */
+    .timer-display {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+
+    .timer-digits {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 1.65rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 10px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      overflow: hidden;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      border-radius: var(--rounded-full);
+      transition: width 250ms linear, background-color var(--dur-short) var(--ease-out);
+    }
+    .timer-fill[data-warn="true"] { background: var(--warning); }
+    .timer-fill[data-recording="true"] { background: var(--error); }
+
+    /* Spanish Prompt Box */
+    .prompt-card-es {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-lg);
+      margin: var(--space-md) 0;
+    }
+
+    .prompt-es-text {
+      font-size: 1.15rem;
+      line-height: 1.65;
+      color: var(--on-surface);
+      margin: 0;
+      font-weight: 700;
+    }
+
+    .prompt-context-box {
+      font-size: 0.94rem;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-sm) 0;
+    }
+
+    /* Accent Bar */
+    .accent-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: var(--space-xs);
+    }
+
+    .accent-key {
+      min-width: 36px;
+      min-height: 36px;
+      padding: 0 8px;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .accent-key:hover { background: var(--surface-container); }
+
+    /* Audio Playback Box */
+    .audio-verify-box {
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    audio {
+      width: 100%;
+      height: 38px;
+    }
+
+    /* Rules List */
+    .rules-list {
+      margin: var(--space-sm) 0 var(--space-md) 0;
+      padding-left: 1.25rem;
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .agree-row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+
+    .agree-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    /* Key Figures */
+    .kpi-label {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: 1.65rem;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .kpi-caption {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    /* Rubric Table & SVG Scale */
+    .chart-wrap {
+      min-height: 210px;
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .rubric-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    .rubric-table th {
+      text-align: left;
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      background: var(--surface-container-low);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .rubric-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: top;
+    }
+    .rubric-table tr[data-current="true"] {
+      background: color-mix(in srgb, var(--tertiary) 10%, var(--background));
+    }
+
+    .prompt-eval-card {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .eval-metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .eval-subbox {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .hidden { display: none !important; }
+
+    .inline-notice {
+      font-size: 0.88rem;
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    .demo-details {
+      margin-top: var(--space-sm);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+    }
+    .demo-details summary {
+      cursor: pointer;
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: var(--on-primary-container);
+    }
+
+    .app-footer {
+      border-top: 1px solid var(--outline-variant);
+      padding-top: var(--space-md);
+      font-size: 0.85rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .fade-in {
+      animation: fadeUp var(--dur-short) var(--ease-out) both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 820px) {
+      .two-col-setup, .workstation-grid {
+        grid-template-columns: 1fr;
+      }
+      .stepper {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .stepper {
+        grid-template-columns: 1fr;
+      }
+      .mode-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid" id="app-root">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div>
+        <p class="kicker">Spanish Speaking Proficiency • STAMP 4S Style</p>
+        <h1 class="title">Spanish Speaking Assessment & ACTFL Evaluation</h1>
+        <p class="lede">
+          Complete a calibrated equipment check, an unscored practice prompt, and three open-ended Spanish speaking tasks aligned to ACTFL 2024 criteria toward the Intermediate Mid (Level 5) Seal of Biliteracy goal.
+        </p>
+      </div>
+      <div class="header-actions">
+        <span class="chip" id="header-mode-chip" data-status="info">Mode: Live Microphone</span>
+        <button type="button" class="btn btn-subtle btn-sm" id="btn-reset-session" onclick="handleResetSession(this)">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="rotate-ccw" aria-hidden="true" class="lucide lucide-rotate-ccw"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+          <span>Reset Session</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 4-Stage Stepper -->
+    <nav class="stepper" aria-label="Assessment stages">
+      <div class="step-item" id="step-nav-1" data-state="active">
+        <span class="step-num">1</span>
+        <span>Equipment & Voice</span>
+      </div>
+      <div class="step-item" id="step-nav-2" data-state="pending">
+        <span class="step-num">2</span>
+        <span>Practice Warm-Up</span>
+      </div>
+      <div class="step-item" id="step-nav-3" data-state="pending">
+        <span class="step-num">3</span>
+        <span>Speaking Prompts (1–3)</span>
+      </div>
+      <div class="step-item" id="step-nav-4" data-state="pending">
+        <span class="step-num">4</span>
+        <span>ACTFL Score Report</span>
+      </div>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- STAGE 1: PRE-TEST EQUIPMENT CHECK & VOICE SETUP           -->
+    <!-- ========================================================= -->
+    <section id="view-setup" class="fade-in" aria-labelledby="setup-heading">
+      <!-- Embedded Preview / Microphone Policy Alert Banner (hidden unless triggered) -->
+      <div class="status-card hidden" id="preview-warning-banner" data-status="alert" style="margin-bottom: var(--space-lg);">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:var(--space-md);">
+          <div style="max-width: 70ch;">
+            <div style="display:flex; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-xs);">
+              <span class="chip" data-status="alert">Microphone Permission Needed</span>
+              <strong id="preview-banner-title">Microphone access was blocked</strong>
+            </div>
+            <p id="preview-banner-body" style="margin: 0 0 var(--space-sm) 0;">Allow microphone access in your browser address bar, or switch to Simulated Spoken Transcript Mode below.</p>
+            <div class="row-actions">
+              <button type="button" class="btn btn-primary btn-sm" onclick="downloadStandaloneHtml()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="download" aria-hidden="true" class="lucide lucide-download"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>
+                <span>Download HTML Backup</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="selectResponseMode('simulated')">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="keyboard" aria-hidden="true" class="lucide lucide-keyboard"><path d="M10 8h.01"></path><path d="M12 12h.01"></path><path d="M14 8h.01"></path><path d="M16 12h.01"></path><path d="M18 8h.01"></path><path d="M6 8h.01"></path><path d="M7 16h10"></path><path d="M8 12h.01"></path><rect width="20" height="16" x="2" y="4" rx="2"></rect></svg>
+                <span>Use Simulated Spoken Transcript Mode Here</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col-setup">
+        <!-- Left Column: Microphone & Response Mode -->
+        <div class="card">
+          <h2 class="section-heading" id="setup-heading">1. Microphone Readiness & Input Mode</h2>
+          <p class="muted" style="margin-top:0;">
+            Test your microphone input level before beginning. If your device has no microphone, switch seamlessly to Simulated Spoken Transcript Mode.
+          </p>
+
+          <div class="mode-grid" role="group" aria-label="Response mode">
+            <button type="button" class="mode-option" id="mode-btn-mic" aria-pressed="true" onclick="selectResponseMode('mic')">
+              <span class="mode-title">Live Microphone Mode</span>
+              <span class="mode-desc">Record real Spanish audio (up to 3:00), listen back, + Add, and auto-transcribe.</span>
+            </button>
+            <button type="button" class="mode-option" id="mode-btn-sim" aria-pressed="false" onclick="selectResponseMode('simulated')">
+              <span class="mode-title">Simulated Transcript Mode</span>
+              <span class="mode-desc">Fallback mode when a microphone is unavailable on your device.</span>
+            </button>
+          </div>
+
+          <div id="mic-setup-panel">
+            <div class="meter-box">
+              <div class="meter-header">
+                <span>Live Microphone Input Meter</span>
+                <span class="chip" id="mic-status-chip" data-status="neutral">Not Tested Yet</span>
+              </div>
+              <div class="meter-bars" id="setup-meter-bars" aria-hidden="true"></div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm); font-size:0.84rem;">
+                <span class="muted" id="mic-level-label">Click "Test Microphone" to allow browser access and verify your audio level.</span>
+                <span style="font-family:var(--font-mono); font-variant-numeric:tabular-nums;" id="mic-peak-readout">0%</span>
+              </div>
+            </div>
+
+            <div class="row-actions" style="margin-top:var(--space-md);">
+              <button type="button" class="btn btn-primary" id="btn-test-mic" onclick="runMicrophoneCheck()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="mic" aria-hidden="true" class="lucide lucide-mic"><path d="M12 19v3"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><rect x="9" y="2" width="6" height="13" rx="3"></rect></svg>
+                <span>Test Microphone</span>
+              </button>
+              <button type="button" class="btn btn-subtle hidden" id="btn-stop-mic-test" onclick="stopMicrophoneMonitor()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="square" aria-hidden="true" class="lucide lucide-square"><rect width="18" height="18" x="3" y="3" rx="2"></rect></svg>
+                <span>Stop Test</span>
+              </button>
+            </div>
+
+            <div class="status-card" id="stt-capability-card" data-status="info" style="margin-top:var(--space-md);">
+              <strong style="display:block; margin-bottom:2px;">Live Spanish Speech Recognition</strong>
+              <span id="stt-capability-text" class="muted" style="font-size:0.9rem;">Checking browser speech-to-text support…</span>
+            </div>
+          </div>
+
+          <div id="sim-setup-panel" class="status-card hidden" data-status="warn">
+            <strong style="display:block; margin-bottom:4px;">Simulated Spoken Transcript Mode Active</strong>
+            <p style="margin:0; font-size:0.92rem;">
+              You will still follow the exact STAMP 4S pacing (2 prompt audio plays, 3:00 timer, 1 +Add, 1 Re-Record, forward-only Next), and enter your spontaneous spoken response using the built-in Spanish accent bar for rubric scoring.
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Column: Natural Spanish Voice Selector & Test Rules -->
+        <div style="display:grid; gap:var(--space-lg);">
+          <div class="card">
+            <h2 class="section-heading">2. Natural Spanish Prompt Voice</h2>
+            <p class="muted" style="margin-top:0;">
+              Voices are automatically ranked to prioritize neural, enhanced, and natural-sounding Spanish voices over robotic local synthesis, using natural pacing and neutral pitch.
+            </p>
+
+            <div class="form-row">
+              <div class="field">
+                <label class="field-label" for="voice-select">Spanish Prompt Voice (Ranked by Naturalness)</label>
+                <select id="voice-select" class="select-input" onchange="handleVoiceChange(this.value)"></select>
+              </div>
+            </div>
+
+            <div class="form-row" style="margin-top:var(--space-md);">
+              <div class="field">
+                <label class="field-label" for="rate-select">Speaking Pace</label>
+                <select id="rate-select" class="select-input" onchange="handleRateChange(this.value)">
+                  <option value="0.90">0.90× — Deliberate & Clear</option>
+                  <option value="0.96" selected="">0.96× — Natural Conversational (Recommended)</option>
+                  <option value="1.05">1.05× — Standard Native Tempo</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-secondary" id="btn-preview-voice" onclick="previewSelectedVoice()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="volume-2" aria-hidden="true" class="lucide lucide-volume-2"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"></path><path d="M16 9a5 5 0 0 1 0 6"></path><path d="M19.364 18.364a9 9 0 0 0 0-12.728"></path></svg>
+                <span>Preview Spanish Voice</span>
+              </button>
+            </div>
+
+            <div style="margin-top:var(--space-sm); display:flex; flex-wrap:wrap; gap:var(--space-sm); align-items:center;">
+              <span class="chip" id="voice-quality-chip" data-status="info">Loading Voices…</span>
+              <span class="muted" id="voice-status-text" style="font-size:0.86rem;"></span>
+            </div>
+          </div>
+
+          <div class="card status-card" data-status="info">
+            <h2 class="section-heading">3. STAMP 4S Assessment Rules</h2>
+            <ul class="rules-list">
+              <li><strong>No outside aids:</strong> Do not use dictionaries, translation tools, phones, or external websites.</li>
+              <li><strong>No written notes or scripts:</strong> Do not write down and read your speaking response; spontaneous speech is required.</li>
+              <li><strong>Audio & recording limits:</strong> Each Spanish prompt audio may be played up to <strong>2 times</strong>. Each response is capped at <strong>3:00</strong>, with at most <strong>1 +Add</strong> and <strong>1 Re-Record</strong>.</li>
+              <li><strong>Forward-only flow:</strong> Once you advance with <strong>Next</strong>, you cannot return to earlier prompts.</li>
+            </ul>
+
+            <label class="agree-row" for="rules-agree">
+              <input type="checkbox" id="rules-agree" onchange="handleRulesAgreement(this.checked)">
+              <span>I have tested my audio setup and agree to follow the assessment rules above.</span>
+            </label>
+
+            <div class="row-actions" style="margin-top:var(--space-md); justify-content:space-between;">
+              <span class="muted" id="setup-ready-hint" style="font-size:0.88rem;">Check the agreement box to begin the unscored practice prompt.</span>
+              <button type="button" class="btn btn-primary" id="btn-start-practice" disabled="" onclick="startPracticeStage()">
+                <span>Continue to Practice Warm-Up</span>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- STAGE 2 & 3: PRACTICE WARM-UP + 3 SCORED SPEAKING PROMPTS -->
+    <!-- ========================================================= -->
+    <section id="view-assessment" class="hidden fade-in" aria-labelledby="prompt-stage-title">
+      <div class="workstation-grid">
+        <!-- Left Panel: Prompt & Audio Playback -->
+        <div class="card">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+            <span class="chip" id="prompt-badge" data-status="info">Practice Warm-Up (Unscored)</span>
+            <span class="chip" id="prompt-target-chip" data-status="neutral">Familiarization</span>
+          </div>
+
+          <h2 class="section-heading" id="prompt-stage-title">Practice Prompt</h2>
+          <p class="muted" id="prompt-english-note" style="margin:0 0 var(--space-sm) 0; font-size:0.93rem;"></p>
+
+          <div class="prompt-card-es">
+            <p class="prompt-context-box" id="prompt-context-es"></p>
+            <p class="prompt-es-text" id="prompt-question-es" lang="es"></p>
+          </div>
+
+          <div class="status-card" data-status="info">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+              <div>
+                <strong style="display:block;">Spanish Prompt Audio</strong>
+                <span class="muted" style="font-size:0.86rem;">Read the prompt first, then listen up to 2 times.</span>
+              </div>
+              <span class="chip" id="prompt-plays-chip" data-status="info">Listens left: 2 of 2</span>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="btn btn-primary" id="btn-play-prompt" onclick="playCurrentPromptAudio()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="play" aria-hidden="true" class="lucide lucide-play"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"></path></svg>
+                <span id="play-prompt-label">Play Prompt Audio</span>
+              </button>
+              <button type="button" class="btn btn-subtle btn-sm hidden" id="btn-stop-prompt-audio" onclick="stopPromptAudio()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="square" aria-hidden="true" class="lucide lucide-square"><rect width="18" height="18" x="3" y="3" rx="2"></rect></svg>
+                <span>Stop Audio</span>
+              </button>
+            </div>
+            <p class="inline-notice" id="prompt-audio-feedback"></p>
+          </div>
+
+          <div style="margin-top:var(--space-md);">
+            <strong style="font-size:0.88rem; display:block; margin-bottom:4px;">Speaking Tips for Highest Rating</strong>
+            <ul class="rules-list" style="margin:0; font-size:0.88rem; color:var(--on-surface-variant);">
+              <li>Speak in complete, connected Spanish sentences and address every part of the prompt.</li>
+              <li>Use varied vocabulary, connecting words (<em>porque, además, sin embargo, cuando</em>), and shift time frames (present, past, future) where natural.</li>
+              <li>Avoid long pauses and do not read from pre-written notes.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Right Panel: Recording & Verification Console -->
+        <div class="card">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-sm);">
+            <h3 class="subhead" style="margin:0;">Your Speaking Response</h3>
+            <span class="chip" id="recording-status-chip" data-status="neutral">Ready to Record</span>
+          </div>
+
+          <!-- 3-Minute Timer -->
+          <div class="meter-box" style="margin-bottom:var(--space-md);">
+            <div class="timer-display">
+              <span class="field-label" style="margin:0;">Recording Timer (3:00 Max)</span>
+              <span class="timer-digits" id="timer-digits">00:00 / 03:00</span>
+            </div>
+            <div class="timer-track" role="progressbar" aria-valuemin="0" aria-valuemax="180" aria-valuenow="0" id="timer-progressbar">
+              <div class="timer-fill" id="timer-fill" data-recording="false" data-warn="false"></div>
+            </div>
+            <div id="live-meter-wrapper" style="margin-top:var(--space-xs);">
+              <div class="meter-bars" id="record-meter-bars" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <!-- Primary Recording Action Controls -->
+          <div class="row-actions" style="margin-bottom:var(--space-md);">
+            <button type="button" class="btn btn-primary" id="btn-begin-rec" onclick="beginRecording()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="mic" aria-hidden="true" class="lucide lucide-mic"><path d="M12 19v3"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><rect x="9" y="2" width="6" height="13" rx="3"></rect></svg>
+              <span>Begin Recording</span>
+            </button>
+            <button type="button" class="btn btn-danger" id="btn-stop-rec" disabled="" onclick="stopRecording()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="square" aria-hidden="true" class="lucide lucide-square"><rect width="18" height="18" x="3" y="3" rx="2"></rect></svg>
+              <span>Stop Recording</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-listen-rec" disabled="" onclick="listenToRecording()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="headphones" aria-hidden="true" class="lucide lucide-headphones"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"></path></svg>
+              <span>Listen</span>
+            </button>
+          </div>
+
+          <div class="row-actions" style="margin-bottom:var(--space-md);">
+            <button type="button" class="btn btn-subtle btn-sm" id="btn-add-rec" disabled="" onclick="addToRecording()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="plus-circle" aria-hidden="true" class="lucide lucide-plus-circle"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path><path d="M12 8v8"></path></svg>
+              <span id="add-rec-label">+ Add (1 left)</span>
+            </button>
+            <button type="button" class="btn btn-subtle btn-sm" id="btn-rerecord" disabled="" onclick="reRecordPrompt()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="refresh-cw" aria-hidden="true" class="lucide lucide-refresh-cw"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+              <span id="rerecord-label">Re-Record (1 left)</span>
+            </button>
+          </div>
+
+          <!-- Audio Playback Element (Live Mic Mode) -->
+          <div class="audio-verify-box hidden" id="audio-playback-box" style="margin-bottom:var(--space-md);">
+            <span class="field-label" style="margin:0;">Recorded Response Playback</span>
+            <audio id="recorded-audio-player" controls=""></audio>
+          </div>
+
+          <!-- Captured Transcript / Simulated Speech Area -->
+          <div class="field">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+              <label class="field-label" for="response-transcript" id="transcript-label">Captured Spanish Speech Transcript</label>
+              <span class="muted" style="font-family:var(--font-mono); font-size:0.78rem;" id="word-count-badge">0 words</span>
+            </div>
+
+            <div class="accent-bar" id="accent-bar" aria-label="Spanish accent characters">
+              <span class="muted" style="font-size:0.8rem; margin-right:4px;">Accents:</span>
+              <button type="button" class="accent-key" onclick="insertAccentChar('á')">á</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('é')">é</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('í')">í</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('ó')">ó</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('ú')">ú</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('ü')">ü</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('ñ')">ñ</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('¿')">¿</button>
+              <button type="button" class="accent-key" onclick="insertAccentChar('¡')">¡</button>
+            </div>
+
+            <textarea id="response-transcript" class="textarea-input" lang="es" placeholder="Your spoken Spanish transcript appears here automatically when speaking (or type your spontaneous spoken response in Simulated Mode)…" oninput="handleTranscriptInput(this.value)"></textarea>
+            <p class="inline-notice" id="transcript-helper-note">
+              In Live Microphone Mode, you may correct a misheard word from speech recognition after stopping your recording, without adding scripted material.
+            </p>
+          </div>
+
+          <!-- Optional Demo Preset Helper -->
+          <details class="demo-details" id="demo-presets-box">
+            <summary>Evaluator Testing Presets (Load Sample Learner Speech)</summary>
+            <p class="muted" style="font-size:0.84rem; margin:var(--space-xs) 0;">
+              For testing how the rubric differentiates proficiency levels, load an authentic-style sample response for this prompt:
+            </p>
+            <div class="row-actions">
+              <button type="button" class="btn btn-subtle btn-sm" onclick="loadSampleTranscript('novice')">Sample: Novice High (L3)</button>
+              <button type="button" class="btn btn-subtle btn-sm" onclick="loadSampleTranscript('intMid')">Sample: Intermediate Mid (L5)</button>
+              <button type="button" class="btn btn-subtle btn-sm" onclick="loadSampleTranscript('advLow')">Sample: Advanced Low (L7)</button>
+            </div>
+          </details>
+
+          <p class="inline-notice" id="recording-error-msg" style="color:var(--error); font-weight:600;"></p>
+
+          <!-- Forward-Only Navigation -->
+          <div style="margin-top:var(--space-lg); padding-top:var(--space-md); border-top:1px solid var(--outline-variant); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+            <span class="muted" style="font-size:0.84rem;" id="forward-only-note">
+              Forward-only navigation: you cannot return after clicking Next.
+            </span>
+            <button type="button" class="btn btn-success" id="btn-next-prompt" disabled="" onclick="advancePrompt()">
+              <span id="next-prompt-label">Finish Practice & Start Prompt 1</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- STAGE 4: RUBRIC-BASED EVALUATION & ACTFL SCORE REPORT     -->
+    <!-- ========================================================= -->
+    <section id="view-report" class="hidden fade-in" aria-labelledby="report-heading">
+      <!-- Top Verdict Banner -->
+      <div class="status-card" id="report-verdict-card" data-status="ok" style="margin-bottom:var(--space-lg);">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:var(--space-md);">
+          <div>
+            <div class="row-actions" style="margin-bottom:var(--space-xs);">
+              <span class="chip" id="report-seal-chip" data-status="ok">Goal Evaluated</span>
+              <span class="chip" id="report-mode-badge" data-status="info">STAMP 4S Rubric</span>
+            </div>
+            <h2 class="section-heading" id="report-heading">Overall Speaking Rating: —</h2>
+            <p class="muted" id="report-verdict-summary" style="margin:0; max-width:68ch;"></p>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportReportText()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-text" aria-hidden="true" class="lucide lucide-file-text"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg>
+              <span>Download Report (.txt)</span>
+            </button>
+            <button type="button" class="btn btn-subtle btn-sm" onclick="exportReportCsv()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="table" aria-hidden="true" class="lucide lucide-table"><path d="M12 3v18"></path><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 9h18"></path><path d="M3 15h18"></path></svg>
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Key Figures -->
+      <div class="kpi-grid" style="margin-bottom:var(--space-lg);">
+        <div class="status-card" id="kpi-level-card" data-status="ok">
+          <p class="kpi-label">ACTFL / STAMP Level</p>
+          <p class="kpi-value" id="kpi-overall-level">—</p>
+          <p class="kpi-caption" id="kpi-overall-sub">—</p>
+        </div>
+        <div class="status-card" data-status="info">
+          <p class="kpi-label">Primary Text Type</p>
+          <p class="kpi-value" id="kpi-text-type" style="font-size:1.32rem;">—</p>
+          <p class="kpi-caption">STAMP primary rubric anchor</p>
+        </div>
+        <div class="status-card" data-status="info">
+          <p class="kpi-label">Language Control</p>
+          <p class="kpi-value" id="kpi-lang-control">—</p>
+          <p class="kpi-caption" id="kpi-control-caption">Functions, vocabulary, accuracy</p>
+        </div>
+        <div class="status-card" data-status="info">
+          <p class="kpi-label">Time Frames Used</p>
+          <p class="kpi-value" id="kpi-timeframes" style="font-size:1.25rem;">—</p>
+          <p class="kpi-caption" id="kpi-words-total">—</p>
+        </div>
+      </div>
+
+      <!-- Target Reference-Range SVG Chart -->
+      <div class="card" style="margin-bottom:var(--space-lg);">
+        <h3 class="subhead">Proficiency Scale & Seal of Biliteracy Target Band (Levels 1–8)</h3>
+        <p class="muted" style="margin:0 0 var(--space-md) 0; font-size:0.9rem;">
+          The shaded green band marks Levels 5–8 (Intermediate Mid through Advanced Mid), representing the Seal of Biliteracy Functional Fluency target range (Level 5) and Working Fluency benchmark (Level 7).
+        </p>
+        <div class="chart-wrap" id="scale-chart-container"></div>
+      </div>
+
+      <!-- Per-Prompt 3-Step STAMP Rating Breakdown -->
+      <div style="display:grid; gap:var(--space-md); margin-bottom:var(--space-lg);" id="per-prompt-reports"></div>
+
+      <!-- Next-Step Study Recommendations & Official Rubric Reference -->
+      <div class="two-col-setup">
+        <div class="card status-card" data-status="info">
+          <h3 class="subhead">Targeted Next-Step Recommendations</h3>
+          <ul class="rules-list" id="recommendations-list" style="margin-bottom:0;"></ul>
+        </div>
+
+        <div class="card">
+          <h3 class="subhead">STAMP Speaking Rubric Reference (Levels 1–8)</h3>
+          <div style="overflow-x:auto;">
+            <table class="rubric-table" id="rubric-ref-table">
+              <thead>
+                <tr>
+                  <th>Level</th>
+                  <th>ACTFL Sublevel</th>
+                  <th>Text Type Anchor</th>
+                </tr>
+              </thead>
+              <tbody id="rubric-ref-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="row-actions" style="margin-top:var(--space-lg); justify-content:flex-end;">
+        <button type="button" class="btn btn-primary" id="btn-retake-bottom" onclick="handleResetSession(this)">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="rotate-ccw" aria-hidden="true" class="lucide lucide-rotate-ccw"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+          <span>Start New Speaking Assessment</span>
+        </button>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span>Aligned with ACTFL Proficiency Guidelines 2024 (FACT criteria) and Avant STAMP 4S Speaking workflow & rubric benchmarks (educational simulation, not an official proctored score).</span>
+      <span>Target benchmark: Level 5 (Intermediate Mid) Functional Fluency • Level 7 (Advanced Low) Working Fluency.</span>
+    </footer>
+  </main>
+
+  <script>
+    /* =======================================================================
+       DATA & RUBRIC DEFINITIONS
+       ======================================================================= */
+    const MAX_RECORD_SECONDS = 180;
+    const MAX_PROMPT_PLAYS = 2;
+
+    const RUBRIC_LEVELS = [
+      {
+        level: 1,
+        name: `Novice Low`,
+        textType: `Words`,
+        summary: `Produces isolated words related to the prompt without grammatical connections.`
+      },
+      {
+        level: 2,
+        name: `Novice Mid`,
+        textType: `Phrases`,
+        summary: `Connects basic subjects and verbs or verbs and objects inconsistently in everyday topics.`
+      },
+      {
+        level: 3,
+        name: `Novice High`,
+        textType: `Simple Sentences`,
+        summary: `Creates simple sentences using memorized formulas and basic vocabulary.`
+      },
+      {
+        level: 4,
+        name: `Intermediate Low`,
+        textType: `Strings of Sentences`,
+        summary: `Produces simple sentences with added detail (adverbs, prepositional phrases) but minimal linking.`
+      },
+      {
+        level: 5,
+        name: `Intermediate Mid`,
+        textType: `Connected Sentences`,
+        summary: `Groups loosely connected ideas across majority of prompt; emerging control beyond simple present.`
+      },
+      {
+        level: 6,
+        name: `Intermediate High`,
+        textType: `Pre-Paragraph Language`,
+        summary: `Connects ideas with varied transitions and begins switching time frames (present, past, future) accurately.`
+      },
+      {
+        level: 7,
+        name: `Advanced Low`,
+        textType: `Paragraph / Advanced Language`,
+        summary: `Builds cohesive paragraph-length discourse with complex structures and natural time-frame switching.`
+      },
+      {
+        level: 8,
+        name: `Advanced Mid`,
+        textType: `Extended Paragraph & Language`,
+        summary: `Delivers richly organized, lexically dense speech across abstract and general topics with high accuracy.`
+      }
+    ];
+
+    const PROMPTS = [
+      {
+        id: `practice`,
+        isPractice: true,
+        badge: `Practice Warm-Up (Unscored)`,
+        targetLabel: `Familiarization`,
+        title: `Practice Prompt: Introducing Yourself`,
+        englishNote: `This unscored practice prompt lets you test the 2-listen audio button, 3:00 timer, Listen verification, + Add, and Re-Record before scored prompts begin.`,
+        contextEs: `Situación: Conoces a un estudiante nuevo en tu escuela.`,
+        questionEs: `¡Hola! ¿Cómo te llamas, de dónde eres y qué te gusta hacer los fines de semana?`,
+        samples: {
+          novice: `Me llamo Sofía. Soy de Texas. Me gusta música y amigos.`,
+          intMid: `Hola, me llamo Mateo y vivo en Chicago con mi familia. Los fines de semana me gusta jugar al fútbol en el parque porque hace buen tiempo, y después normalmente ceno con mis abuelos.`,
+          advLow: `¡Hola! Me llamo Lucía y crecí en una ciudad pequeña cerca de la costa, aunque ahora estudio en la universidad. Durante los fines de semana suelo participar en un club de voluntariado ambiental y, cuando tengo tiempo libre, exploro senderos nuevos para desconectarme de la rutina académica.`
+        }
+      },
+      {
+        id: `prompt1`,
+        isPractice: false,
+        promptNumber: 1,
+        badge: `Prompt 1 of 3 • Scored`,
+        targetLabel: `Target: Novice High → Intermediate Low/Mid`,
+        title: `Daily Routine & Personal Time`,
+        englishNote: `Respond in Spanish with complete sentences and specific times, sequences, and details about your routine and free time.`,
+        contextEs: `Situación: Un estudiante de intercambio quiere saber cómo es un día típico para ti durante la semana.`,
+        questionEs: `Describe tu rutina diaria desde que te despiertas hasta que te acuestas. ¿Qué actividades haces, a qué hora las haces normalmente y qué te gusta hacer en tu tiempo libre?`,
+        samples: {
+          novice: `Despierto siete. Escuela ocho. Como comida. Casa cuatro. Duermo diez.`,
+          intMid: `Normalmente me despierto a las seis y media de la mañana y desayuno rápido antes de ir a la escuela. Por la mañana tengo clases de matemáticas, historia y español, y después almuerzo con mis amigos en la cafetería. Por la tarde regreso a casa, hago mi tarea y practico baloncesto porque me ayuda a relajarme. En mi tiempo libre me gusta escuchar música y ver películas con mi hermana antes de acostarme a las diez.`,
+          advLow: `Durante la semana laboral mi rutina comienza muy temprano; suelo levantarme a las seis y cuarto para preparar el desayuno y organizar los materiales del día. Entre las ocho y las tres asisto a mis clases y colaboro en proyectos grupales, lo cual exige mucha concentración. Al terminar la jornada escolar, dedico una hora al entrenamiento físico para mantener el equilibrio entre el estudio y la salud. Finalmente, por las noches prefiero leer novelas históricas o conversar con mi familia sobre las noticias del día antes de descansar.`
+        }
+      },
+      {
+        id: `prompt2`,
+        isPractice: false,
+        promptNumber: 2,
+        badge: `Prompt 2 of 3 • Scored`,
+        targetLabel: `Seal Target: Intermediate Mid (Level 5)`,
+        title: `Memorable Past Experience & Narration`,
+        englishNote: `Narrate a real or realistic past event in Spanish. Connect your ideas sequentially and explain why the experience mattered.`,
+        contextEs: `Situación: Estás conversando con un amigo sobre una celebración familiar, un viaje o un evento especial.`,
+        questionEs: `Cuéntame sobre una celebración, un viaje o un evento especial que viviste recientemente. ¿Dónde fue, qué hiciste allí, con quién fuiste y por qué fue importante para ti?`,
+        samples: {
+          novice: `Fui playa familia. Muy bien. Comí tacos. Sol y agua.`,
+          intMid: `El verano pasado fui a Oaxaca con mis padres y mi primo para celebrar el cumpleaños de mi abuela. Primero visitamos el mercado tradicional donde probamos mole y compramos artesanías bonitas. Después caminamos por el centro histórico y por la noche tuvimos una cena grande con música en vivo. Ese viaje fue muy importante para mí porque hacía mucho tiempo que no estábamos todos juntos y aprendí más sobre las tradiciones de mi familia.`,
+          advLow: `Hace unos meses viajé con mi familia a la ciudad de Guanajuato para asistir a un festival cultural que se celebra cada otoño. Desde el primer día quedamos impresionados por la arquitectura colonial y los callejones llenos de música y teatro callejero. Durante el fin de semana recorrimos varios museos históricos, conversamos con artistas locales y compartimos comidas tradicionales que nunca habíamos probado. Esta experiencia resultó inolvidable no solo porque fortaleció nuestra unión familiar, sino también porque despertó en mí un interés profundo por la historia latinoamericana.`
+        }
+      },
+      {
+        id: `prompt3`,
+        isPractice: false,
+        promptNumber: 3,
+        badge: `Prompt 3 of 3 • Scored`,
+        targetLabel: `Stretch: Intermediate High → Advanced Low`,
+        title: `Community Problem & Future Proposal`,
+        englishNote: `Describe a school or community issue, propose a solution using future or conditional ideas, and support your opinion with clear reasons.`,
+        contextEs: `Situación: Tu escuela o comunidad quiere organizar una iniciativa para mejorar el ambiente escolar o apoyar a estudiantes nuevos.`,
+        questionEs: `¿Qué problema ves hoy en día en tu escuela o comunidad y qué propondrías para resolverlo en el futuro? Explica tus razones, da ejemplos específicos y describe qué pasaría si se aplicara tu idea.`,
+        samples: {
+          novice: `Basura en escuela. Malo. Más botes de basura por favor.`,
+          intMid: `En mi escuela veo un problema con la basura y el plástico en el patio después del almuerzo. Pienso que necesitamos más estaciones de reciclaje y campañas para educar a los estudiantes porque muchos no saben dónde poner las botellas. En el futuro, el club ambiental podría organizar carteles y competencias entre las clases. Si hiciéramos esto, la escuela estaría más limpia y todos cuidaríamos mejor el planeta.`,
+          advLow: `Actualmente uno de los desafíos más evidentes en nuestra comunidad escolar es la falta de integración que sienten los estudiantes recién llegados que todavía están aprendiendo el idioma. Aunque existen recursos académicos, muchas veces les cuesta participar en actividades extracurriculares por temor o falta de información clara. Para abordar esta situación, propondría crear un programa de mentoría bilingüe en el cual estudiantes mayores acompañen a los nuevos durante su primer semestre, organizando talleres semanales y guías accesibles. Si implementáramos esta iniciativa con el apoyo de los profesores, no solo mejoraríamos el rendimiento académico de esos jóvenes, sino que también construiríamos una cultura escolar mucho más empática e inclusiva.`
+        }
+      }
+    ];
+
+    /* =======================================================================
+       APPLICATION STATE
+       ======================================================================= */
+    const DEFAULT_STATE = {
+      stage: `setup`,
+      currentPromptIndex: 0,
+      mode: `mic`,
+      selectedVoiceURI: ``,
+      speechRate: 0.96,
+      rulesAgreed: false,
+      responses: {
+        practice: { transcript: ``, durationSec: 0, promptPlays: 0, addUsed: false, rerecordUsed: false, hasAudio: false },
+        prompt1: { transcript: ``, durationSec: 0, promptPlays: 0, addUsed: false, rerecordUsed: false, hasAudio: false },
+        prompt2: { transcript: ``, durationSec: 0, promptPlays: 0, addUsed: false, rerecordUsed: false, hasAudio: false },
+        prompt3: { transcript: ``, durationSec: 0, promptPlays: 0, addUsed: false, rerecordUsed: false, hasAudio: false }
+      },
+      evaluationReport: null
+    };
+
+    let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+
+    let rankedSpanishVoices = [];
+    let micStream = null;
+    let audioContext = null;
+    let analyserNode = null;
+    let meterAnimId = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let audioBlobsByPrompt = {};
+    let audioUrlsByPrompt = {};
+    let recordTimerInterval = null;
+    let isRecording = false;
+    let isAddingRecording = false;
+    let recognition = null;
+    let committedTranscript = ``;
+    let interimTranscript = ``;
+    let micTestActive = false;
+    let inEmbeddedFrame = false;
+
+    /* =======================================================================
+       INITIALIZATION & STATE PERSISTENCE
+       ======================================================================= */
+    document.addEventListener(`DOMContentLoaded`, async function () {
+      initMeterBars(`setup-meter-bars`, 20);
+      initMeterBars(`record-meter-bars`, 20);
+      detectEnvironmentAndStt();
+      initVoices();
+
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            restoreSavedState(saved);
+          }
+        }
+      } catch (err) {}
+
+      renderAll();
+
+      if (typeof lucide !== `undefined` && lucide.createIcons) {
+        lucide.createIcons();
+      }
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    });
+
+    function restoreSavedState(saved) {
+      if (saved.stage) appState.stage = saved.stage;
+      if (typeof saved.currentPromptIndex === `number`) appState.currentPromptIndex = saved.currentPromptIndex;
+      if (saved.mode === `mic` || saved.mode === `simulated`) appState.mode = saved.mode;
+      if (typeof saved.selectedVoiceURI === `string`) appState.selectedVoiceURI = saved.selectedVoiceURI;
+      if (typeof saved.speechRate === `number`) appState.speechRate = saved.speechRate;
+      if (typeof saved.rulesAgreed === `boolean`) appState.rulesAgreed = saved.rulesAgreed;
+      if (saved.responses && typeof saved.responses === `object`) {
+        Object.keys(DEFAULT_STATE.responses).forEach(function (key) {
+          if (saved.responses[key]) {
+            appState.responses[key] = Object.assign({}, DEFAULT_STATE.responses[key], saved.responses[key]);
+          }
+        });
+      }
+      if (saved.evaluationReport) {
+        appState.evaluationReport = saved.evaluationReport;
+      }
+    }
+
+    async function persistState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState(appState);
+        }
+      } catch (err) {}
+    }
+
+    /* =======================================================================
+       ENVIRONMENT, EMBEDDED FRAME DETECTION & METER BARS
+       ======================================================================= */
+    function initMeterBars(containerId, count) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = ``;
+      for (let i = 0; i < count; i++) {
+        const bar = document.createElement(`div`);
+        bar.className = `meter-bar`;
+        container.appendChild(bar);
+      }
+    }
+
+    function detectEnvironmentAndStt() {
+      try {
+        inEmbeddedFrame = window.self !== window.top;
+      } catch (e) {
+        inEmbeddedFrame = true;
+      }
+
+      const sttEl = document.getElementById(`stt-capability-text`);
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (sttEl) {
+        if (SpeechRec) {
+          sttEl.textContent = `Supported in this browser (Spanish es-MX / es-ES). Your spoken words will transcribe live during recording.`;
+        } else {
+          sttEl.textContent = `Automatic speech-to-text is not supported in this browser engine. Your voice audio will still record and play back, and you can confirm or enter your spoken transcript for rubric evaluation.`;
+        }
+      }
+
+      if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: `microphone` }).then(function (status) {
+          if (status.state === `denied` && inEmbeddedFrame) {
+            showPreviewMicBlockedBanner(
+              `Embedded preview frame blocks microphone permission`,
+              `This assessment is running inside an embedded preview panel whose frame permissions policy blocks microphone access automatically without prompting. Open the assessment in a new browser tab so Chrome can prompt you for microphone permission, or switch to Simulated Spoken Transcript Mode below.`
+            );
+          }
+        }).catch(function () {});
+      }
+
+      if (inEmbeddedFrame) {
+        const banner = document.getElementById(`preview-warning-banner`);
+        const titleEl = document.getElementById(`preview-banner-title`);
+        const bodyEl = document.getElementById(`preview-banner-body`);
+        if (banner && titleEl && bodyEl) {
+          banner.dataset.status = `warn`;
+          titleEl.textContent = `Embedded preview panel detected`;
+          bodyEl.textContent = `Many embedded preview panels block microphone access by browser frame policy without showing a permission prompt. Click "Test Microphone" to check: if it is blocked, open this page directly in a standalone browser tab—or use Simulated Spoken Transcript Mode below.`;
+          banner.classList.remove(`hidden`);
+        }
+      }
+    }
+
+    function showPreviewMicBlockedBanner(titleText, bodyText) {
+      const banner = document.getElementById(`preview-warning-banner`);
+      const titleEl = document.getElementById(`preview-banner-title`);
+      const bodyEl = document.getElementById(`preview-banner-body`);
+      if (!banner || !titleEl || !bodyEl) return;
+      banner.dataset.status = `alert`;
+      titleEl.textContent = titleText;
+      bodyEl.textContent = bodyText;
+      banner.classList.remove(`hidden`);
+    }
+
+    function downloadStandaloneHtml() {
+      try {
+        const htmlContent = `<!DOCTYPE html>\n` + document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: `text/html;charset=utf-8` });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement(`a`);
+        link.href = url;
+        link.download = `spanish-speaking-assessment-stamp4s.html`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      } catch (err) {
+        const msgEl = document.getElementById(`mic-level-label`);
+        if (msgEl) {
+          msgEl.textContent = `Save this page using your browser File → Save Page As menu, then open the saved .html file in Google Chrome.`;
+        }
+      }
+    }
+
+    /* =======================================================================
+       NATURAL SPANISH VOICE RANKING & SPEECH SYNTHESIS
+       ======================================================================= */
+    function scoreSpanishVoice(voice) {
+      const name = (voice.name || ``).toLowerCase();
+      const lang = (voice.lang || ``).toLowerCase();
+      let score = 0;
+
+      if (
+        name.includes(`espeak`) ||
+        name.includes(`festival`) ||
+        name.includes(`mbrola`) ||
+        name.includes(`pico`) ||
+        name.includes(`compact`)
+      ) {
+        score -= 120;
+      }
+
+      if (name.includes(`google español`) || name.includes(`google espanol`)) score += 110;
+      if (name.includes(`natural`) || name.includes(`online`) || name.includes(`neural`)) score += 105;
+      if (name.includes(`enhanced`) || name.includes(`premium`) || name.includes(`siri`)) score +=
